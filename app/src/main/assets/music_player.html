@@ -46,7 +46,7 @@
         <!-- Local MP3 Player Panel -->
         <div id="localMusicPanel" class="flex-1 min-h-0 flex flex-col gap-2.5">
         <!-- Now Playing Card (Sticky & Compact) -->
-        <div class="shrink-0 bg-gradient-to-br from-slate-900 via-indigo-950 to-slate-900 text-white rounded-2xl p-3 shadow-lg space-y-2">
+        <div id="nowPlayingCard" class="shrink-0 bg-gradient-to-br from-slate-900 via-indigo-950 to-slate-900 text-white rounded-2xl p-3 shadow-lg space-y-2">
           <div class="flex items-center justify-between gap-2.5">
             <div class="flex items-center gap-2.5 min-w-0">
               <div class="w-9 h-9 rounded-xl bg-indigo-500/30 border border-indigo-400/30 flex items-center justify-center shrink-0">
@@ -113,6 +113,7 @@
         <!-- Playlist Card -->
         <div class="flex-1 min-h-0 flex flex-col bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
           <div class="shrink-0 px-3.5 py-2.5 border-b border-slate-100 space-y-2">
+            <div id="playlistHeaderTop" class="space-y-2">
             <div class="flex items-center justify-between gap-2">
               <div class="min-w-0">
                 <h3 class="text-sm sm:text-base font-bold text-slate-900 flex items-center gap-1.5">
@@ -148,6 +149,14 @@
               <button type="button" data-lib-tab="playlists" class="lib-tab-btn col-span-2 px-2 py-1.5 rounded-lg text-[11px] font-semibold bg-slate-100 text-slate-600 hover:bg-slate-200 text-center truncate transition-colors">내 플레이리스트</button>
               <button type="button" data-lib-tab="queue" class="lib-tab-btn px-2 py-1.5 rounded-lg text-[11px] font-semibold bg-slate-100 text-slate-600 hover:bg-slate-200 text-center truncate transition-colors">대기열</button>
               <button type="button" data-lib-tab="favorites" class="lib-tab-btn px-2 py-1.5 rounded-lg text-[11px] font-semibold bg-slate-100 text-slate-600 hover:bg-slate-200 text-center truncate transition-colors">즐겨찾기</button>
+            </div>
+            </div>
+            <div id="ytModeHeaderBar" class="hidden flex items-center justify-between gap-2">
+              <div class="flex items-center gap-1.5">
+                <i data-lucide="youtube" class="w-4 h-4 text-rose-600"></i>
+                <span id="ytModeHeaderTxt" class="text-sm font-bold text-slate-900">유튜브 연결</span>
+              </div>
+              <button id="ytBackToMusicBtn" type="button" class="px-2.5 py-1 rounded-lg text-xs font-semibold bg-slate-100 text-slate-700 hover:bg-slate-200 transition-colors">← 내 음악</button>
             </div>
             <div class="relative">
               <i data-lucide="search" class="w-3.5 h-3.5 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none"></i>
@@ -436,7 +445,7 @@
           emptyMeta: 'MP3 · M4A · WAV 파일 지원 (기기 내 자동 저장)',
           btAuto: '블루투스 연결 시 자동 재생',
           tabTracks: '곡', tabAlbums: '앨범', tabArtists: '아티스트', tabRecent: '최근 추가곡', tabPlaylists: '내 플레이리스트', tabQueue: '재생 대기열', tabFavorites: '즐겨찾기', tabYoutube: '유튜브',
-          ytNamePh: '목록 이름 (예: 출퇴근 믹스, 가수명)', ytQueryPh: '노래·가수 검색어 또는 유튜브 주소(https://...)', ytSearchBtn: '유튜브 뮤직 열기', ytSaveBtn: '목록 저장', ytEmpty: '저장된 유튜브 링크·검색 목록이 없습니다. 위에서 검색어나 주소를 추가해 보세요.',
+          ytNamePh: '목록 이름 (예: 출퇴근 믹스, 가수명)', ytQueryPh: '노래·가수 검색어 또는 유튜브 주소(https://...)', ytSearchBtn: '유튜브 열기', ytSaveBtn: '목록 저장', ytEmpty: '저장된 유튜브 링크·검색 목록이 없습니다. 위에서 검색어나 주소를 추가해 보세요.',
           sortDefault: '기본순', sortRecent: '최신순', newPlPh: '새 플레이리스트 이름...', makePl: '만들기', emptyPl: '만든 플레이리스트가 없습니다. 위에서 새 플레이리스트를 만들어 보세요.',
           emptyList: '아직 추가된 음악이 없습니다. 상단 [음악 추가] 버튼을 눌러 곡을 추가해 주세요.',
           emptyFav: '즐겨찾기한 곡이 없습니다. 곡 옆 ♡ 버튼을 눌러 추가하세요.',
@@ -465,7 +474,7 @@
           emptyMeta: 'Supports MP3 · M4A · WAV (saved offline)',
           btAuto: 'Auto-play on Bluetooth connect',
           tabTracks: 'Tracks', tabAlbums: 'Albums', tabArtists: 'Artists', tabRecent: 'Recent', tabPlaylists: 'Playlists', tabQueue: 'Queue', tabFavorites: 'Favorites', tabYoutube: 'YouTube',
-          ytNamePh: 'Title (e.g. Drive Mix)', ytQueryPh: 'Song/artist search or YouTube URL', ytSearchBtn: 'Open YT Music', ytSaveBtn: 'Save', ytEmpty: 'No saved YouTube links or searches yet.',
+          ytNamePh: 'Title (e.g. Drive Mix)', ytQueryPh: 'Song/artist search or YouTube URL', ytSearchBtn: 'Open YouTube', ytSaveBtn: 'Save', ytEmpty: 'No saved YouTube links or searches yet.',
           sortDefault: 'Default', sortRecent: 'Newest', newPlPh: 'New playlist name...', makePl: 'Create', emptyPl: 'No playlists yet. Create one above.',
           emptyList: 'No tracks yet. Tap Add Music above.',
           emptyFav: 'No favorite tracks yet. Tap ♡ on any track.',
@@ -494,7 +503,7 @@
           emptyMeta: 'MP3 · M4A · WAV 対応 (端末内に保存)',
           btAuto: 'Bluetooth接続時に自動再生',
           tabTracks: '曲', tabAlbums: 'アルバム', tabArtists: 'アーティスト', tabRecent: '最近追加', tabPlaylists: 'マイリスト', tabQueue: '再生キュー', tabFavorites: 'お気に入り', tabYoutube: 'YouTube連携',
-          ytNamePh: '名前 (例: 通勤ミックス)', ytQueryPh: '曲名・歌手検索 または YouTube URL', ytSearchBtn: 'YT Musicを開く', ytSaveBtn: '保存', ytEmpty: '保存されたYouTubeリンクはありません。',
+          ytNamePh: '名前 (例: 通勤ミックス)', ytQueryPh: '曲名・歌手検索 または YouTube URL', ytSearchBtn: 'YouTubeを開く', ytSaveBtn: '保存', ytEmpty: '保存されたYouTubeリンクはありません。',
           sortDefault: '標準順', sortRecent: '新しい順', newPlPh: '新しいプレイリスト名...', makePl: '作成', emptyPl: 'プレイリストがありません。上から作成してください。',
           emptyList: '曲がありません。上の「曲を追加」から追加してください。',
           emptyFav: 'お気に入りの曲がありません。曲の♡をタップして追加できます。',
@@ -653,7 +662,8 @@
       }
 
       function drawVisualizer() {
-        if (eqAnimId) cancelAnimationFrame(eqAnimId);
+        if (isPlaying && eqAnimId) return;
+        if (eqAnimId) { cancelAnimationFrame(eqAnimId); eqAnimId = null; }
         const canvas = $('nowPlayingVisualizer');
         if (!canvas) return;
         const ctx = canvas.getContext('2d');
@@ -725,6 +735,16 @@
         });
       }
 
+      const TRACK_META_BACKUP_KEY = 'music_tracks_meta_v1';
+      function saveTracksMetaBackup() {
+        try {
+          const meta = musicTracks
+            .filter((t) => t.androidUri)
+            .map((t) => ({ id: t.id, name: t.name, artist: t.artist || '', album: t.album || '', addedAt: t.addedAt || 0, size: t.size || 0, androidUri: t.androidUri }));
+          localStorage.setItem(TRACK_META_BACKUP_KEY, JSON.stringify(meta));
+        } catch (e) {}
+      }
+
       async function loadMusicFromDB() {
         try {
           const db = await openMusicDB();
@@ -734,13 +754,22 @@
             req.onsuccess = () => resolve(req.result || []);
             req.onerror = () => reject(req.error);
           });
-          musicTracks = items.sort((a, b) => a.addedAt - b.addedAt);
+          musicTracks = items.sort((a, b) => (a.addedAt || 0) - (b.addedAt || 0));
         } catch (e) {
           musicTracks = [];
         }
+        if (musicTracks.length === 0) {
+          try {
+            const backup = JSON.parse(localStorage.getItem(TRACK_META_BACKUP_KEY) || '[]');
+            if (Array.isArray(backup) && backup.length > 0) {
+              musicTracks = backup;
+            }
+          } catch (e) {}
+        }
         loadCurrentTrackLyrics();
         applySavedMusicOrder();
-          saveMusicOrder();
+        saveMusicOrder();
+        saveTracksMetaBackup();
         syncPlaylistToAndroid();
         renderPlaylist();
       }
@@ -789,6 +818,7 @@
       }
 
       function updatePlayPauseUI() {
+        drawVisualizer();
         const btn = $('musicPlayPauseBtn');
         const disc = $('musicDiscIcon');
         if (isPlaying) {
@@ -934,6 +964,7 @@
       function saveMusicOrder() {
         try {
           localStorage.setItem(MUSIC_ORDER_KEY, JSON.stringify(musicTracks.map((t) => t.id)));
+          saveTracksMetaBackup();
         } catch (e) {}
       }
 
@@ -1103,14 +1134,23 @@
       function buildYtUrl(rawTarget) {
         const val = (rawTarget || '').trim();
         if (/^https?:\/\//i.test(val)) return val;
-        return 'https://music.youtube.com/search?q=' + encodeURIComponent(val);
+        return 'https://www.youtube.com/results?search_query=' + encodeURIComponent(val);
       }
       function openYtTarget(rawTarget) {
         const url = buildYtUrl(rawTarget);
         if (hasAndroidBridge() && window.ShiftAndroid.openExternalUrl) {
+          showToast(currentLang === 'en' ? 'Opening YouTube...' : currentLang === 'ja' ? 'YouTubeを開いています...' : '유튜브 앱으로 연결합니다...');
           try { window.ShiftAndroid.openExternalUrl(url); return; } catch (e) {}
         }
-        window.open(url, '_blank', 'noopener');
+        const win = window.open(url, '_blank', 'noopener,noreferrer');
+        const linkBox = $('ytFallbackLinkBox');
+        if (linkBox) {
+          linkBox.innerHTML = `<a href="${url}" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-1 text-xs font-bold text-rose-700 underline">↗ ${rawTarget} (유튜브에서 열기)</a>`;
+          linkBox.classList.remove('hidden');
+        }
+        if (!win) {
+          showToast('미리보기 창에서는 아래 생성된 링크를 눌러 열어주세요.');
+        }
       }
       if ($('musicSortBtn')) {
         $('musicSortBtn').addEventListener('click', () => {
@@ -1133,6 +1173,17 @@
             ? `lib-tab-btn ${spanCls}px-2 py-1.5 rounded-lg text-[11px] font-bold bg-indigo-600 text-white text-center truncate transition-colors`
             : `lib-tab-btn ${spanCls}px-2 py-1.5 rounded-lg text-[11px] font-semibold bg-slate-100 text-slate-600 hover:bg-slate-200 text-center truncate transition-colors`;
         });
+        const isYt = currentLibTab === 'youtube';
+        if ($('nowPlayingCard')) $('nowPlayingCard').classList.toggle('hidden', isYt);
+        if ($('playlistHeaderTop')) $('playlistHeaderTop').classList.toggle('hidden', isYt);
+        if ($('musicSearchInput')) {
+          const t = MUSIC_I18N[currentLang] || MUSIC_I18N.ko;
+          $('musicSearchInput').placeholder = isYt ? (currentLang === 'en' ? 'Filter saved YouTube list...' : currentLang === 'ja' ? '保存済みYouTubeリスト検索...' : '저장된 유튜브 목록 검색...') : t.searchPh;
+        }
+        if ($('ytModeHeaderBar')) {
+          $('ytModeHeaderBar').classList.toggle('hidden', !isYt);
+          $('ytModeHeaderBar').classList.toggle('flex', isYt);
+        }
         const ytBtn = $('bottomYoutubeBtn');
         if (ytBtn) {
           ytBtn.className = currentLibTab === 'youtube'
@@ -1140,8 +1191,17 @@
             : 'inline-flex whitespace-nowrap items-center gap-1 px-2.5 py-1.5 rounded-lg text-[11px] font-bold bg-rose-50 text-rose-600 border border-rose-200 hover:bg-rose-100 transition-colors';
         }
       }
+      if ($('ytBackToMusicBtn')) {
+        $('ytBackToMusicBtn').addEventListener('click', () => {
+          currentLibTab = 'tracks';
+          updateLibTabStyles();
+          renderPlaylist();
+        });
+      }
       if ($('bottomYoutubeBtn')) {
         $('bottomYoutubeBtn').addEventListener('click', () => {
+          if (isMusicDeleteMode) toggleMusicDeleteMode(false);
+          if (isMusicReorderMode) toggleMusicReorderMode(false);
           currentLibTab = currentLibTab === 'youtube' ? 'tracks' : 'youtube';
           selectedAlbumFilter = null;
           selectedArtistFilter = null;
@@ -1206,13 +1266,13 @@
         const t = MUSIC_I18N[currentLang] || MUSIC_I18N.ko;
         $('musicPlaylistCount').textContent = String(musicTracks.length);
         const container = $('musicPlaylistContainer');
-        if (musicTracks.length === 0) {
-          container.innerHTML = `<div class="p-8 text-center text-xs text-slate-400">${t.emptyList}</div>`;
-          return;
-        }
         const q = musicSearchQuery.trim().toLowerCase();
         const matchesQuery = (trk) => !q || (trk.name || '').toLowerCase().includes(q) || (trk.artist || '').toLowerCase().includes(q) || (trk.album || '').toLowerCase().includes(q);
         if ($('reorderSelCount')) $('reorderSelCount').textContent = String(reorderSelectedIds.size);
+        if (musicTracks.length === 0 && currentLibTab !== 'youtube' && currentLibTab !== 'playlists') {
+          container.innerHTML = `<div class="p-8 text-center text-xs text-slate-400">${t.emptyList}</div>`;
+          return;
+        }
 
         if (currentLibTab === 'albums' && !selectedAlbumFilter && !isMusicReorderMode && !isMusicDeleteMode) {
           const map = new Map();
@@ -1320,7 +1380,7 @@
           const ytPanel = `
             <div class="p-3.5 bg-rose-50/60 border-b border-rose-100 space-y-2">
               <input id="ytNameInput" type="text" placeholder="${t.ytNamePh}" class="w-full text-xs rounded-xl border border-slate-200 bg-white px-3 py-2 focus:outline-none focus:ring-2 focus:ring-rose-500" />
-              <input id="ytQueryInput" type="text" placeholder="${t.ytQueryPh}" class="w-full text-xs rounded-xl border border-slate-200 bg-white px-3 py-2 focus:outline-none focus:ring-2 focus:ring-rose-500" />
+              <input id="ytQueryInput" type="search" enterkeyhint="search" placeholder="${t.ytQueryPh}" class="w-full text-xs rounded-xl border border-slate-200 bg-white px-3 py-2 focus:outline-none focus:ring-2 focus:ring-rose-500" />
               <div class="flex gap-2">
                 <button id="ytOpenNowBtn" type="button" class="flex-1 py-2 px-3 rounded-xl text-xs font-bold bg-rose-600 text-white hover:bg-rose-700 inline-flex items-center justify-center gap-1.5 transition-colors">
                   <i data-lucide="external-link" class="w-3.5 h-3.5"></i>
@@ -1331,6 +1391,7 @@
                   <span>${t.ytSaveBtn}</span>
                 </button>
               </div>
+              <div id="ytFallbackLinkBox" class="hidden pt-1 text-center"></div>
             </div>
           `;
           const filteredYt = ytBookmarks
@@ -1495,6 +1556,9 @@
               const trk = {
                 id: 'and_' + item.id,
                 name: item.title || 'Unknown',
+                artist: item.artist || '',
+                album: item.album || '',
+                addedAt: Number(item.addedAt) || Date.now(),
                 size: Number(item.size) || 0,
                 type: 'audio/mpeg',
                 androidUri: item.uri,
@@ -1664,6 +1728,14 @@
         else if (repeatMode === 'one') repeatMode = 'none';
         else repeatMode = 'all';
         updateRepeatBtnUI();
+      });
+
+      $('musicPlaylistContainer').addEventListener('keydown', (e) => {
+        if (e.key === 'Enter' && (e.target.id === 'ytNameInput' || e.target.id === 'ytQueryInput')) {
+          e.preventDefault();
+          const btn = $('ytOpenNowBtn');
+          if (btn) btn.click();
+        }
       });
 
       $('musicPlaylistContainer').addEventListener('click', async (e) => {
@@ -2157,7 +2229,7 @@
       });
 
       applyMusicI18n();
-      loadAllMusicFromDB();
+      loadMusicFromDB();
       if (window.lucide) lucide.createIcons();
     })();
   </script>

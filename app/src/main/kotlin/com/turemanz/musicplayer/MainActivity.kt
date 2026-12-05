@@ -222,11 +222,13 @@ class MainActivity : AppCompatActivity() {
         fun openExternalUrl(url: String) {
             runOnUiThread {
                 try {
-                    val intent = Intent(Intent.ACTION_VIEW, Uri.parse(url)).apply {
-                        addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-                    }
+                    val intent = Intent(Intent.ACTION_VIEW, Uri.parse(url))
                     startActivity(intent)
-                } catch (_: Exception) {}
+                } catch (_: Exception) {
+                    try {
+                        startActivity(Intent.createChooser(Intent(Intent.ACTION_VIEW, Uri.parse(url)), "열기"))
+                    } catch (_: Exception) {}
+                }
             }
         }
     }
