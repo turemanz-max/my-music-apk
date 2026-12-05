@@ -38,7 +38,7 @@ class MusicWidgetProvider : AppWidgetProvider() {
 
         private fun updateSingleWidget(context: Context, mgr: AppWidgetManager, widgetId: Int) {
             val prefs = context.getSharedPreferences("shift_music_prefs", Context.MODE_PRIVATE)
-            val title = prefs.getString("widget_title", "")?.ifBlank { "내 폰 뮤직" } ?: "내 폰 뮤직"
+            val title = prefs.getString("widget_title", "")?.ifBlank { "OnSound Music" } ?: "OnSound Music"
             val isPlaying = prefs.getBoolean("widget_playing", false)
             val idx = prefs.getInt("last_track_idx", -1)
             val count = prefs.getInt("widget_track_count", 0)

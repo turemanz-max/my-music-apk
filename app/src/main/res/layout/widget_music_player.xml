@@ -16,7 +16,7 @@
         android:layout_width="34dp"
         android:layout_height="34dp"
         android:src="@drawable/ic_launcher_music"
-        android:contentDescription="내 폰 뮤직" />
+        android:contentDescription="OnSound Music" />
 
     <LinearLayout
         android:id="@+id/widgetMusicInfoArea"
@@ -33,7 +33,7 @@
             android:layout_height="wrap_content"
             android:ellipsize="end"
             android:maxLines="1"
-            android:text="내 폰 뮤직"
+            android:text="OnSound Music"
             android:textColor="#FFFFFF"
             android:textSize="13sp"
             android:textStyle="bold" />

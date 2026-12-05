@@ -33,7 +33,9 @@ data class LocalTrack(
     val title: String,
     val artist: String,
     val uri: Uri,
-    val size: Long = 0L
+    val size: Long = 0L,
+    val album: String = "",
+    val addedAt: Long = 0L
 )
 
 class MusicPlaybackService : Service() {
@@ -130,7 +132,7 @@ class MusicPlaybackService : Service() {
 
     private fun syncWidgetState() {
         val tr = tracks.getOrNull(currentIndex)
-        val title = currentTitleText.ifBlank { tr?.title ?: "내 폰 뮤직" }
+        val title = currentTitleText.ifBlank { tr?.title ?: "OnSound Music" }
         getSharedPreferences("shift_music_prefs", Context.MODE_PRIVATE).edit()
             .putString("widget_title", title)
             .putBoolean("widget_playing", isPlayingState)
@@ -193,6 +195,8 @@ class MusicPlaybackService : Service() {
             MediaStore.Audio.Media._ID,
             MediaStore.Audio.Media.TITLE,
             MediaStore.Audio.Media.ARTIST,
+            MediaStore.Audio.Media.ALBUM,
+            MediaStore.Audio.Media.DATE_ADDED,
             MediaStore.Audio.Media.IS_MUSIC,
             MediaStore.Audio.Media.DURATION,
             MediaStore.Audio.Media.SIZE,
@@ -208,6 +212,8 @@ class MusicPlaybackService : Service() {
                 val idCol = c.getColumnIndexOrThrow(MediaStore.Audio.Media._ID)
                 val titleCol = c.getColumnIndexOrThrow(MediaStore.Audio.Media.TITLE)
                 val artistCol = c.getColumnIndexOrThrow(MediaStore.Audio.Media.ARTIST)
+                val albumCol = c.getColumnIndex(MediaStore.Audio.Media.ALBUM)
+                val dateCol = c.getColumnIndex(MediaStore.Audio.Media.DATE_ADDED)
                 val durCol = c.getColumnIndexOrThrow(MediaStore.Audio.Media.DURATION)
                 val sizeCol = c.getColumnIndex(MediaStore.Audio.Media.SIZE)
                 val pathCol = c.getColumnIndex(pathColName)
@@ -219,10 +225,12 @@ class MusicPlaybackService : Service() {
                     val titleLower = title.lowercase()
                     if (junkKeywords.any { relPath.contains(it) || titleLower.startsWith(it) }) continue
                     val id = c.getLong(idCol)
-                    val artist = c.getString(artistCol) ?: ""
+                    val artist = c.getString(artistCol)?.takeIf { it.isNotBlank() && it != "<unknown>" } ?: ""
+                    val album = (if (albumCol >= 0) c.getString(albumCol) else "")?.takeIf { it.isNotBlank() && it != "<unknown>" } ?: ""
                     val sz = if (sizeCol >= 0) c.getLong(sizeCol) else 0L
                     val contentUri = ContentUris.withAppendedId(MediaStore.Audio.Media.EXTERNAL_CONTENT_URI, id)
-                    list.add(LocalTrack(id, title, artist, contentUri, sz))
+                    val addedMs = if (dateCol >= 0) c.getLong(dateCol) * 1000L else 0L
+                    list.add(LocalTrack(id, title, artist, contentUri, sz, album, addedMs))
                 }
             }
         } catch (_: Exception) {

@@ -8,7 +8,7 @@ android {
     compileSdk = 34
 
     defaultConfig {
-        applicationId = "com.turemanz.musicplayer"
+        applicationId = "com.turemanz.onsound"
         minSdk = 26
         targetSdk = 34
         versionCode = 1

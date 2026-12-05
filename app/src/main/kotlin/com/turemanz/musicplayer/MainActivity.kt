@@ -78,6 +78,8 @@ class MainActivity : AppCompatActivity() {
             MediaStore.Audio.Media._ID,
             MediaStore.Audio.Media.TITLE,
             MediaStore.Audio.Media.ARTIST,
+            MediaStore.Audio.Media.ALBUM,
+            MediaStore.Audio.Media.DATE_ADDED,
             MediaStore.Audio.Media.IS_MUSIC,
             MediaStore.Audio.Media.DURATION,
             MediaStore.Audio.Media.SIZE,
@@ -92,6 +94,8 @@ class MainActivity : AppCompatActivity() {
                 val idCol = c.getColumnIndexOrThrow(MediaStore.Audio.Media._ID)
                 val titleCol = c.getColumnIndexOrThrow(MediaStore.Audio.Media.TITLE)
                 val artistCol = c.getColumnIndexOrThrow(MediaStore.Audio.Media.ARTIST)
+                val albumCol = c.getColumnIndex(MediaStore.Audio.Media.ALBUM)
+                val dateCol = c.getColumnIndex(MediaStore.Audio.Media.DATE_ADDED)
                 val durCol = c.getColumnIndexOrThrow(MediaStore.Audio.Media.DURATION)
                 val sizeCol = c.getColumnIndex(MediaStore.Audio.Media.SIZE)
                 val pathCol = c.getColumnIndex(pathColName)
@@ -102,10 +106,12 @@ class MainActivity : AppCompatActivity() {
                     val titleLower = title.lowercase()
                     if (junkKeywords.any { relPath.contains(it) || titleLower.startsWith(it) }) continue
                     val id = c.getLong(idCol)
-                    val artist = c.getString(artistCol) ?: ""
+                    val artist = c.getString(artistCol)?.takeIf { it.isNotBlank() && it != "<unknown>" } ?: ""
+                    val album = (if (albumCol >= 0) c.getString(albumCol) else "")?.takeIf { it.isNotBlank() && it != "<unknown>" } ?: ""
                     val sz = if (sizeCol >= 0) c.getLong(sizeCol) else 0L
                     val contentUri = ContentUris.withAppendedId(MediaStore.Audio.Media.EXTERNAL_CONTENT_URI, id)
-                    list.add(LocalTrack(id, title, artist, contentUri, sz))
+                    val addedMs = if (dateCol >= 0) c.getLong(dateCol) * 1000L else 0L
+                    list.add(LocalTrack(id, title, artist, contentUri, sz, album, addedMs))
                 }
             }
         } catch (_: Exception) {}
@@ -131,6 +137,8 @@ class MainActivity : AppCompatActivity() {
                 obj.put("id", t.id)
                 obj.put("title", t.title)
                 obj.put("artist", t.artist)
+                obj.put("album", t.album)
+                obj.put("addedAt", t.addedAt)
                 obj.put("uri", t.uri.toString())
                 obj.put("size", t.size)
                 arr.put(obj)
@@ -208,6 +216,18 @@ class MainActivity : AppCompatActivity() {
         @JavascriptInterface
         fun setNativeEq(csv: String) {
             musicService?.applyCustomEqCsv(csv)
+        }
+
+        @JavascriptInterface
+        fun openExternalUrl(url: String) {
+            runOnUiThread {
+                try {
+                    val intent = Intent(Intent.ACTION_VIEW, Uri.parse(url)).apply {
+                        addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                    }
+                    startActivity(intent)
+                } catch (_: Exception) {}
+            }
         }
     }
 
