@@ -120,8 +120,16 @@ class MusicPlaybackService : Service() {
             ACTION_NEXT -> nextTrack()
             ACTION_PREV -> prevTrack()
             ACTION_STOP -> {
-                pauseTrack()
-                stopForeground(STOP_FOREGROUND_REMOVE)
+                isPlayingState = false
+                try { mediaPlayer?.let { if (it.isPlaying) it.pause() } } catch (_: Exception) {}
+                mediaSession.isActive = false
+                try {
+                    stopForeground(STOP_FOREGROUND_REMOVE)
+                    val nm = getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
+                    nm.cancel(NOTIF_ID)
+                } catch (_: Exception) {}
+                syncWidgetState()
+                onStateChanged?.invoke()
             }
             else -> {
                 MediaButtonReceiver.handleIntent(mediaSession, intent)
@@ -314,11 +322,10 @@ class MusicPlaybackService : Service() {
         isPlayingState = false
         updateMediaSession(PlaybackStateCompat.STATE_PAUSED, currentTitleText)
         try {
-            startForeground(NOTIF_ID, buildNotification(currentTitleText))
-        } catch (_: Exception) {
+            stopForeground(STOP_FOREGROUND_DETACH)
             val nm = getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
             nm.notify(NOTIF_ID, buildNotification(currentTitleText))
-        }
+        } catch (_: Exception) {}
         syncWidgetState()
         onStateChanged?.invoke()
     }
@@ -487,6 +494,7 @@ class MusicPlaybackService : Service() {
             .addAction(android.R.drawable.ic_media_next, "다음", nextPi)
             .setStyle(MediaStyle().setMediaSession(mediaSession.sessionToken).setShowActionsInCompactView(0, 1, 2))
             .setOngoing(isPlayingState)
+            .setDeleteIntent(serviceActionPi(4, ACTION_STOP))
             .build()
     }
 
