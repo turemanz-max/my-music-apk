@@ -736,12 +736,34 @@
       }
 
       const TRACK_META_BACKUP_KEY = 'music_tracks_meta_v1';
+      function nativePrefGet(key, fallback) {
+        try {
+          if (hasAndroidBridge() && window.ShiftAndroid.getUiState) {
+            const v = window.ShiftAndroid.getUiState(key);
+            if (v) return v;
+          }
+        } catch (e) {}
+        try {
+          const lv = localStorage.getItem(key);
+          if (lv) return lv;
+        } catch (e) {}
+        return fallback;
+      }
+      function nativePrefSet(key, val) {
+        try {
+          if (hasAndroidBridge() && window.ShiftAndroid.saveUiState) {
+            window.ShiftAndroid.saveUiState(key, val);
+          }
+        } catch (e) {}
+        try { localStorage.setItem(key, val); } catch (e) {}
+      }
+
       function saveTracksMetaBackup() {
         try {
           const meta = musicTracks
             .filter((t) => t.androidUri)
             .map((t) => ({ id: t.id, name: t.name, artist: t.artist || '', album: t.album || '', addedAt: t.addedAt || 0, size: t.size || 0, androidUri: t.androidUri }));
-          localStorage.setItem(TRACK_META_BACKUP_KEY, JSON.stringify(meta));
+          nativePrefSet(TRACK_META_BACKUP_KEY, JSON.stringify(meta));
         } catch (e) {}
       }
 
@@ -758,9 +780,27 @@
         } catch (e) {
           musicTracks = [];
         }
+        if (musicTracks.length === 0 && hasAndroidBridge() && window.ShiftAndroid.getSavedPlaylist) {
+          try {
+            const saved = JSON.parse(window.ShiftAndroid.getSavedPlaylist() || '[]');
+            if (Array.isArray(saved) && saved.length > 0) {
+              musicTracks = saved.map((s, idx) => ({
+                id: s.id || ('and_' + idx),
+                name: s.name || 'Unknown',
+                artist: s.artist || '',
+                album: s.album || '',
+                addedAt: s.addedAt || 0,
+                size: s.size || 0,
+                androidUri: s.uri || s.androidUri || '',
+                blob: null,
+                lyrics: ''
+              })).filter((t) => t.androidUri);
+            }
+          } catch (e) {}
+        }
         if (musicTracks.length === 0) {
           try {
-            const backup = JSON.parse(localStorage.getItem(TRACK_META_BACKUP_KEY) || '[]');
+            const backup = JSON.parse(nativePrefGet(TRACK_META_BACKUP_KEY, '[]'));
             if (Array.isArray(backup) && backup.length > 0) {
               musicTracks = backup;
             }
@@ -1102,12 +1142,12 @@
       const FAV_KEY = 'music_favorites_v1';
       let favoriteIds = new Set();
       try {
-        const rawFav = JSON.parse(localStorage.getItem(FAV_KEY) || '[]');
+        const rawFav = JSON.parse(nativePrefGet(FAV_KEY, '[]'));
         if (Array.isArray(rawFav)) favoriteIds = new Set(rawFav);
       } catch (e) {}
 
       function saveFavorites() {
-        try { localStorage.setItem(FAV_KEY, JSON.stringify([...favoriteIds])); } catch (e) {}
+        try { nativePrefSet(FAV_KEY, JSON.stringify([...favoriteIds])); } catch (e) {}
       }
 
       const CUSTOM_PL_KEY = 'music_custom_playlists_v1';
@@ -1115,21 +1155,21 @@
       let selectedPlaylistId = null;
       let pendingAddTrackId = null;
       try {
-        const rawPl = JSON.parse(localStorage.getItem(CUSTOM_PL_KEY) || '[]');
+        const rawPl = JSON.parse(nativePrefGet(CUSTOM_PL_KEY, '[]'));
         if (Array.isArray(rawPl)) customPlaylists = rawPl;
       } catch (e) {}
       function saveCustomPlaylists() {
-        try { localStorage.setItem(CUSTOM_PL_KEY, JSON.stringify(customPlaylists)); } catch (e) {}
+        try { nativePrefSet(CUSTOM_PL_KEY, JSON.stringify(customPlaylists)); } catch (e) {}
       }
 
       const YT_BOOKMARK_KEY = 'music_youtube_bookmarks_v1';
       let ytBookmarks = []; // [{ id, title, target, fav }]
       try {
-        const rawYt = JSON.parse(localStorage.getItem(YT_BOOKMARK_KEY) || '[]');
+        const rawYt = JSON.parse(nativePrefGet(YT_BOOKMARK_KEY, '[]'));
         if (Array.isArray(rawYt)) ytBookmarks = rawYt;
       } catch (e) {}
       function saveYtBookmarks() {
-        try { localStorage.setItem(YT_BOOKMARK_KEY, JSON.stringify(ytBookmarks)); } catch (e) {}
+        try { nativePrefSet(YT_BOOKMARK_KEY, JSON.stringify(ytBookmarks)); } catch (e) {}
       }
       function buildYtUrl(rawTarget) {
         const val = (rawTarget || '').trim();
@@ -1516,7 +1556,7 @@
         try {
           const payload = musicTracks
             .filter((t) => t.androidUri)
-            .map((t) => ({ id: t.id, name: t.name, uri: t.androidUri, size: t.size || 0 }));
+            .map((t) => ({ id: t.id, name: t.name, artist: t.artist || '', album: t.album || '', addedAt: t.addedAt || 0, uri: t.androidUri, size: t.size || 0 }));
           window.ShiftAndroid.syncPlaylist(JSON.stringify(payload));
         } catch (e) {}
       }

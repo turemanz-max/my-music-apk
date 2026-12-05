@@ -154,6 +154,24 @@ class MainActivity : AppCompatActivity() {
         }
 
         @JavascriptInterface
+        fun getSavedPlaylist(): String {
+            return getSharedPreferences("shift_music_prefs", Context.MODE_PRIVATE)
+                .getString("synced_playlist_json", "[]") ?: "[]"
+        }
+
+        @JavascriptInterface
+        fun saveUiState(key: String, value: String) {
+            getSharedPreferences("shift_music_prefs", Context.MODE_PRIVATE)
+                .edit().putString("ui_" + key, value).apply()
+        }
+
+        @JavascriptInterface
+        fun getUiState(key: String): String {
+            return getSharedPreferences("shift_music_prefs", Context.MODE_PRIVATE)
+                .getString("ui_" + key, "") ?: ""
+        }
+
+        @JavascriptInterface
         fun playUri(uri: String, title: String, idx: Int) {
             try {
                 val fgIntent = Intent(this@MainActivity, MusicPlaybackService::class.java)
