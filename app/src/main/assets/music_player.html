@@ -34,7 +34,14 @@
     html.dark .divide-slate-100 > :not([hidden]) ~ :not([hidden]) { border-color: #1e293b !important; }
     html.dark input:not([type="range"]) { background-color: #1e293b !important; color: #f8fafc !important; border-color: #334155 !important; }
     html.dark input::placeholder { color: #64748b !important; }
-    html.dark .bg-indigo-50 { background-color: rgba(49, 46, 129, 0.35) !important; }
+    html.dark .bg-indigo-50,
+    html.dark .bg-indigo-50\/70,
+    html.dark .bg-indigo-50\/95,
+    html.dark .bg-indigo-100 { background-color: rgba(49, 46, 129, 0.48) !important; }
+    html.dark .music-active-row { background-color: rgba(67, 56, 202, 0.38) !important; }
+    html.dark .music-active-row .text-indigo-700 { color: #e0e7ff !important; }
+    html.dark .music-active-row .text-slate-400 { color: #cbd5e1 !important; }
+    html.dark .hover\:bg-slate-50:hover { background-color: #1e293b !important; }
     html.dark .border-indigo-200, html.dark .border-indigo-100 { border-color: rgba(99, 102, 241, 0.4) !important; }
     html.dark .text-indigo-900, html.dark .text-indigo-800, html.dark .text-indigo-700, html.dark .text-indigo-600 { color: #a5b4fc !important; }
   </style>
@@ -1272,7 +1279,7 @@
           const checked = selectedDeleteIds.has(trk.id);
           const isFav = favoriteIds.has(trk.id);
           return `
-            <div data-track-idx="${i}" data-track-id="${trk.id}" class="music-track-row px-3.5 py-2.5 flex items-center justify-between gap-2 transition-colors ${isPicked ? 'bg-indigo-100 ring-2 ring-inset ring-indigo-500' : active ? 'bg-indigo-50/70' : 'hover:bg-slate-50'}">
+            <div data-track-idx="${i}" data-track-id="${trk.id}" class="music-track-row px-3.5 py-2.5 flex items-center justify-between gap-2 transition-colors ${isPicked ? 'bg-indigo-100 ring-2 ring-inset ring-indigo-500' : active ? 'music-active-row bg-indigo-50/70' : 'hover:bg-slate-50'}">
               ${isMusicDeleteMode ? `<input type="checkbox" data-chk-id="${trk.id}" class="track-del-chk w-4 h-4 accent-rose-600 shrink-0 cursor-pointer" ${checked ? 'checked' : ''} />` : ''}
               ${isMusicReorderMode ? `<input type="checkbox" data-rchk-id="${trk.id}" class="track-reorder-chk w-4 h-4 accent-indigo-600 shrink-0 cursor-pointer" ${isPicked ? 'checked' : ''} />` : ''}
               <button type="button" data-play-idx="${i}" data-track-id="${trk.id}" class="play-track-btn flex items-center gap-2.5 min-w-0 flex-1 text-left">
