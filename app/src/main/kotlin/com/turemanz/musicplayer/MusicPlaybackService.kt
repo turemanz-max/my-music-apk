@@ -295,9 +295,18 @@ class MusicPlaybackService : Service() {
     }
 
     fun updateSyncedPlaylist(json: String) {
+        val playingUri = tracks.getOrNull(currentIndex)?.uri?.toString()
         getSharedPreferences("shift_music_prefs", Context.MODE_PRIVATE)
             .edit().putString("synced_playlist_json", json).apply()
         loadSyncedOrScan()
+        if (!playingUri.isNullOrBlank()) {
+            val newIdx = tracks.indexOfFirst { it.uri.toString() == playingUri }
+            if (newIdx >= 0) {
+                currentIndex = newIdx
+                getSharedPreferences("shift_music_prefs", Context.MODE_PRIVATE)
+                    .edit().putInt("last_track_idx", currentIndex).apply()
+            }
+        }
         syncWidgetState()
     }
 
