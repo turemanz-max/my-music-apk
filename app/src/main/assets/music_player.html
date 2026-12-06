@@ -1895,7 +1895,8 @@
 
       function updateRepeatBtnUI() {
         if (!$('musicRepeatBtn')) return;
-        $('musicRepeatBtn').textContent = repeatMode === 'one' ? tr('repeatOne') : repeatMode === 'none' ? tr('repeatOff') : tr('repeatAll');
+        const t = MUSIC_I18N[currentLang] || MUSIC_I18N.ko;
+        $('musicRepeatBtn').textContent = repeatMode === 'one' ? t.repOne : repeatMode === 'none' ? t.repOff : t.repAll;
         $('musicRepeatBtn').className = repeatMode === 'none'
           ? 'px-2 py-1 rounded-xl text-[11px] font-bold text-slate-400 bg-white/5 hover:bg-white/15 transition-colors shrink-0'
           : 'px-2 py-1 rounded-xl text-[11px] font-bold text-indigo-300 bg-white/10 hover:bg-white/20 transition-colors shrink-0';
