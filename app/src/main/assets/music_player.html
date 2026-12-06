@@ -386,6 +386,27 @@
     </div>
   </div>
 
+  <!-- Batch Add Tracks to Playlist Modal -->
+  <div id="plAddTracksModal" class="fixed inset-0 z-40 hidden items-center justify-center bg-slate-900/50 backdrop-blur-sm p-4">
+    <div class="bg-white rounded-2xl max-w-md w-full shadow-xl border border-slate-200 overflow-hidden flex flex-col max-h-[82vh]">
+      <div class="px-4 py-3 border-b border-slate-100 flex items-center justify-between shrink-0">
+        <h3 id="plAddTracksTitle" class="text-sm font-bold text-slate-900 truncate">플레이리스트에 곡 담기</h3>
+        <button id="closePlAddTracksBtn" type="button" class="p-1 rounded-lg hover:bg-slate-100 text-slate-500">
+          <i data-lucide="x" class="w-4 h-4"></i>
+        </button>
+      </div>
+      <div class="px-4 pt-3 pb-2 flex items-center gap-2 shrink-0">
+        <input id="plAddSearchInput" type="text" placeholder="곡 검색..." class="flex-1 text-xs rounded-xl border border-slate-200 px-3 py-2 focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+        <button id="plAddSelectAllBtn" type="button" class="px-2.5 py-2 rounded-xl text-[11px] font-bold bg-slate-100 text-slate-700 hover:bg-slate-200 shrink-0 whitespace-nowrap">전체 선택</button>
+      </div>
+      <div id="plAddTracksList" class="flex-1 min-h-0 overflow-y-auto px-3 pb-2 divide-y divide-slate-100"></div>
+      <div class="px-4 py-3 border-t border-slate-100 bg-slate-50 flex items-center justify-end gap-2 shrink-0">
+        <button id="cancelPlAddTracksBtn" type="button" class="px-3.5 py-2 rounded-xl text-xs font-semibold bg-slate-200 text-slate-700 hover:bg-slate-300">취소</button>
+        <button id="savePlAddTracksBtn" type="button" class="px-4 py-2 rounded-xl text-xs font-bold bg-indigo-600 text-white hover:bg-indigo-700">담기 완료</button>
+      </div>
+    </div>
+  </div>
+
   <!-- Toast Notification -->
   <div id="toastBox" class="fixed bottom-16 right-4 z-50 pointer-events-none opacity-0 transition-opacity duration-300">
     <div id="toastContent" class="bg-slate-900 text-white text-xs font-semibold px-4 py-2.5 rounded-xl shadow-lg flex items-center gap-2"></div>
@@ -1322,6 +1343,15 @@
         $('musicSortBtn').addEventListener('click', () => {
           sortByRecent = !sortByRecent;
           nativePrefSet(SORT_RECENT_KEY, sortByRecent ? '1' : '0');
+          const playingId = (currentTrackIdx >= 0 && musicTracks[currentTrackIdx]) ? musicTracks[currentTrackIdx].id : null;
+          if (sortByRecent) {
+            musicTracks.sort((a, b) => (b.addedAt || 0) - (a.addedAt || 0));
+          } else {
+            musicTracks.sort((a, b) => (a.addedAt || 0) - (b.addedAt || 0) || (a.name || '').localeCompare(b.name || ''));
+          }
+          if (playingId) currentTrackIdx = musicTracks.findIndex((t) => t.id === playingId);
+          saveMusicOrder();
+          syncPlaylistToAndroid();
           applySortBtnUI();
           renderPlaylist();
         });
@@ -1537,8 +1567,14 @@
         } else if (currentLibTab === 'playlists' && selectedPlaylistId) {
           const pl = customPlaylists.find((p) => p.id === selectedPlaylistId);
           if (!pl) { selectedPlaylistId = null; renderPlaylist(); return; }
-          headerBackHtml = `<button type="button" id="libBackBtn" class="w-full px-4 py-2.5 bg-violet-50/70 text-violet-700 text-xs font-bold flex items-center gap-1.5 border-b border-violet-100"><i data-lucide="arrow-left" class="w-3.5 h-3.5"></i><span>${pl.name} (${pl.trackIds.length})</span></button>`;
-          filtered = musicTracks.map((trk, i) => ({ trk, i })).filter(({ trk }) => pl.trackIds.includes(trk.id) && matchesQuery(trk));
+          const addBtnTxt = currentLang === 'en' ? '+ Add Tracks' : currentLang === 'ja' ? '+ 曲を追加' : '+ 곡 담기';
+          headerBackHtml = `
+            <div class="w-full px-3 py-2 bg-violet-50/70 text-violet-700 flex items-center justify-between gap-2 border-b border-violet-100">
+              <button type="button" id="libBackBtn" class="text-xs font-bold flex items-center gap-1.5 min-w-0 truncate"><i data-lucide="arrow-left" class="w-3.5 h-3.5 shrink-0"></i><span class="truncate">${pl.name} (${pl.trackIds.length})</span></button>
+              <button type="button" id="openPlAddTracksBtn" class="px-2.5 py-1 rounded-lg text-[11px] font-bold bg-indigo-600 text-white hover:bg-indigo-700 shrink-0 whitespace-nowrap">${addBtnTxt}</button>
+            </div>
+          `;
+          filtered = musicTracks.map((trk, i) => ({ trk, i })).filter(({ trk }) => (pl.trackIds.includes(trk.id) || (trk.androidUri && pl.trackIds.includes(trk.androidUri))) && matchesQuery(trk));
         } else if (currentLibTab === 'youtube' && !isMusicReorderMode && !isMusicDeleteMode) {
           const ytPanel = `
             <div class="p-3.5 bg-rose-50/60 border-b border-rose-100 space-y-2">
@@ -1609,9 +1645,6 @@
           }
         } else {
           filtered = musicTracks.map((trk, i) => ({ trk, i })).filter(({ trk }) => matchesQuery(trk));
-          if (sortByRecent) {
-            filtered.sort((a, b) => (b.trk.addedAt || 0) - (a.trk.addedAt || 0) || (b.i - a.i));
-          }
         }
 
         if (filtered.length === 0) {
@@ -2399,12 +2432,93 @@
           if (!pl) return;
           if (pl.trackIds.includes(pendingAddTrackId)) {
             pl.trackIds = pl.trackIds.filter((id) => id !== pendingAddTrackId);
+            showToast(`'${pl.name}'에서 제거되었습니다.`);
           } else {
             pl.trackIds.push(pendingAddTrackId);
+            showToast(`'${pl.name}'에 담겼습니다.`);
           }
           saveCustomPlaylists();
           renderCustomPlModalList();
           renderPlaylist();
+        });
+      }
+
+      let plDraftTrackIds = new Set();
+      function renderPlAddTracksList() {
+        const listEl = $('plAddTracksList');
+        if (!listEl) return;
+        const q = ($('plAddSearchInput') ? $('plAddSearchInput').value : '').trim().toLowerCase();
+        const items = musicTracks.filter((t) => !q || (t.name || '').toLowerCase().includes(q) || (t.artist || '').toLowerCase().includes(q));
+        if (items.length === 0) {
+          listEl.innerHTML = '<div class="py-8 text-center text-xs text-slate-400">추가할 곡이 없습니다.</div>';
+          return;
+        }
+        listEl.innerHTML = items.map((t) => {
+          const checked = plDraftTrackIds.has(t.id) || (t.androidUri && plDraftTrackIds.has(t.androidUri));
+          return `
+            <label class="py-2.5 px-1 flex items-center gap-2.5 cursor-pointer hover:bg-slate-50 rounded-lg">
+              <input type="checkbox" data-pladd-id="${t.id}" class="pl-add-chk w-4 h-4 accent-indigo-600 shrink-0" ${checked ? 'checked' : ''} />
+              <div class="min-w-0 flex-1">
+                <div class="text-xs font-bold text-slate-800 truncate">${t.name}</div>
+                ${t.artist ? `<div class="text-[11px] text-slate-400 truncate">${t.artist}</div>` : ''}
+              </div>
+            </label>
+          `;
+        }).join('');
+      }
+      function openPlAddTracksModal() {
+        const pl = customPlaylists.find((p) => p.id === selectedPlaylistId);
+        if (!pl) return;
+        plDraftTrackIds = new Set(pl.trackIds || []);
+        if ($('plAddTracksTitle')) $('plAddTracksTitle').textContent = `${pl.name} · 곡 담기`;
+        if ($('plAddSearchInput')) $('plAddSearchInput').value = '';
+        renderPlAddTracksList();
+        $('plAddTracksModal').classList.remove('hidden');
+        $('plAddTracksModal').classList.add('flex');
+      }
+      function closePlAddTracksModal() {
+        $('plAddTracksModal').classList.add('hidden');
+        $('plAddTracksModal').classList.remove('flex');
+      }
+      $('musicPlaylistContainer').addEventListener('click', (e) => {
+        if (e.target.closest('#openPlAddTracksBtn')) {
+          openPlAddTracksModal();
+        }
+      });
+      if ($('closePlAddTracksBtn')) $('closePlAddTracksBtn').addEventListener('click', closePlAddTracksModal);
+      if ($('cancelPlAddTracksBtn')) $('cancelPlAddTracksBtn').addEventListener('click', closePlAddTracksModal);
+      if ($('plAddTracksModal')) {
+        $('plAddTracksModal').addEventListener('click', (e) => {
+          if (e.target === $('plAddTracksModal')) closePlAddTracksModal();
+        });
+      }
+      if ($('plAddSearchInput')) $('plAddSearchInput').addEventListener('input', renderPlAddTracksList);
+      if ($('plAddTracksList')) {
+        $('plAddTracksList').addEventListener('change', (e) => {
+          const chk = e.target.closest('.pl-add-chk');
+          if (!chk) return;
+          const id = chk.getAttribute('data-pladd-id');
+          if (chk.checked) plDraftTrackIds.add(id);
+          else plDraftTrackIds.delete(id);
+        });
+      }
+      if ($('plAddSelectAllBtn')) {
+        $('plAddSelectAllBtn').addEventListener('click', () => {
+          const allSelected = musicTracks.length > 0 && musicTracks.every((t) => plDraftTrackIds.has(t.id));
+          if (allSelected) plDraftTrackIds.clear();
+          else musicTracks.forEach((t) => plDraftTrackIds.add(t.id));
+          renderPlAddTracksList();
+        });
+      }
+      if ($('savePlAddTracksBtn')) {
+        $('savePlAddTracksBtn').addEventListener('click', () => {
+          const pl = customPlaylists.find((p) => p.id === selectedPlaylistId);
+          if (!pl) return;
+          pl.trackIds = Array.from(plDraftTrackIds);
+          saveCustomPlaylists();
+          closePlAddTracksModal();
+          renderPlaylist();
+          showToast(`'${pl.name}'에 ${pl.trackIds.length}곡이 저장되었습니다.`);
         });
       }
 
