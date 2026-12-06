@@ -1116,14 +1116,14 @@
 
       function saveMusicOrder() {
         try {
-          localStorage.setItem(MUSIC_ORDER_KEY, JSON.stringify(musicTracks.map((t) => t.id)));
+          nativePrefSet(MUSIC_ORDER_KEY, JSON.stringify(musicTracks.map((t) => t.id)));
           saveTracksMetaBackup();
         } catch (e) {}
       }
 
       function applySavedMusicOrder() {
         try {
-          const raw = localStorage.getItem(MUSIC_ORDER_KEY);
+          const raw = nativePrefGet(MUSIC_ORDER_KEY, '');
           if (!raw) return;
           const order = JSON.parse(raw);
           if (!Array.isArray(order)) return;
@@ -1248,7 +1248,17 @@
       }
 
       let musicSearchQuery = '';
-      let sortByRecent = false;
+      const SORT_RECENT_KEY = 'music_sort_recent_v1';
+      let sortByRecent = nativePrefGet(SORT_RECENT_KEY, '0') === '1';
+      function applySortBtnUI() {
+        const t = MUSIC_I18N[currentLang] || MUSIC_I18N.ko;
+        if ($('musicSortBtnTxt')) $('musicSortBtnTxt').textContent = sortByRecent ? t.sortRecent : t.sortDefault;
+        if ($('musicSortBtn')) {
+          $('musicSortBtn').className = sortByRecent
+            ? 'shrink-0 whitespace-nowrap inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs font-bold bg-indigo-600 text-white transition-colors'
+            : 'shrink-0 whitespace-nowrap inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs font-semibold bg-slate-100 text-slate-700 hover:bg-slate-200 transition-colors';
+        }
+      }
       let currentLibTab = 'tracks'; // tracks | albums | artists | queue | favorites
       let selectedAlbumFilter = null;
       let selectedArtistFilter = null;
@@ -1305,14 +1315,12 @@
           showToast('미리보기 창에서는 아래 생성된 링크를 눌러 열어주세요.');
         }
       }
+      applySortBtnUI();
       if ($('musicSortBtn')) {
         $('musicSortBtn').addEventListener('click', () => {
           sortByRecent = !sortByRecent;
-          const t = MUSIC_I18N[currentLang] || MUSIC_I18N.ko;
-          if ($('musicSortBtnTxt')) $('musicSortBtnTxt').textContent = sortByRecent ? t.sortRecent : t.sortDefault;
-          $('musicSortBtn').className = sortByRecent
-            ? 'shrink-0 whitespace-nowrap inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs font-bold bg-indigo-600 text-white transition-colors'
-            : 'shrink-0 whitespace-nowrap inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs font-semibold bg-slate-100 text-slate-700 hover:bg-slate-200 transition-colors';
+          nativePrefSet(SORT_RECENT_KEY, sortByRecent ? '1' : '0');
+          applySortBtnUI();
           renderPlaylist();
         });
       }
