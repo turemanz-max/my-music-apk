@@ -662,10 +662,93 @@
           const lbl = $('eqVal' + idx);
           if (lbl) lbl.textContent = (v > 0 ? '+' : '') + v;
         });
+        drawEqVisualizer();
         document.querySelectorAll('.eq-preset-btn').forEach((btn) => {
           const active = btn.dataset.eq === eqState.preset;
           btn.className = `eq-preset-btn px-2.5 py-1 rounded-full text-[11px] font-bold border transition-all ${active ? 'border-cyan-400 bg-cyan-500 text-slate-950 shadow-[0_0_12px_rgba(34,211,238,0.5)]' : 'border-white/15 bg-white/10 text-slate-200 hover:bg-white/20'}`;
         });
+      }
+
+      const vizSmooth = new Array(32).fill(0.08);
+      function drawEqVisualizer() {
+        const eqCanvas = $('eqVisualizerCanvas');
+        const eqModalEl = $('eqModal');
+        if (!eqCanvas || !eqModalEl || eqModalEl.classList.contains('hidden')) return;
+        const w = eqCanvas.width = eqCanvas.clientWidth || 300;
+        const h = eqCanvas.height = eqCanvas.clientHeight || 80;
+        const ectx = eqCanvas.getContext('2d');
+        ectx.clearRect(0, 0, w, h);
+
+        // Grid lines (+12dB, 0dB, -12dB)
+        ectx.strokeStyle = 'rgba(148, 163, 184, 0.14)';
+        ectx.lineWidth = 1;
+        [0.18, 0.5, 0.82].forEach((ry) => {
+          ectx.beginPath();
+          ectx.moveTo(0, h * ry);
+          ectx.lineTo(w, h * ry);
+          ectx.stroke();
+        });
+
+        // 32 real-time multi-color frequency bars in background
+        const bars = 32;
+        const gap = 2;
+        const barW = Math.max(2, (w - gap * (bars - 1)) / bars);
+        for (let i = 0; i < bars; i++) {
+          const v = isPlaying ? vizSmooth[i] : 0.06;
+          const bh = Math.max(2, v * (h - 8));
+          const x = i * (barW + gap);
+          const hue = Math.round((i / (bars - 1)) * 290); // red/orange bass -> green/cyan mid -> blue/magenta high
+          if (isPlaying) {
+            const bg = ectx.createLinearGradient(0, h, 0, h - bh);
+            bg.addColorStop(0, `hsla(${hue}, 92%, 55%, 0.25)`);
+            bg.addColorStop(1, `hsla(${hue}, 95%, 64%, 0.85)`);
+            ectx.fillStyle = bg;
+          } else {
+            ectx.fillStyle = 'rgba(148, 163, 184, 0.16)';
+          }
+          ectx.beginPath();
+          if (ectx.roundRect) ectx.roundRect(x, h - bh, barW, bh, 2);
+          else ectx.rect(x, h - bh, barW, bh);
+          ectx.fill();
+        }
+
+        // 10-Band EQ response curve overlay
+        const gains = (eqState && Array.isArray(eqState.gains)) ? eqState.gains : new Array(10).fill(0);
+        const pts = gains.map((g, idx) => {
+          const x = (idx / 9) * (w - 16) + 8;
+          const norm = (Number(g) || 0) / 12; // -1..+1
+          const y = h * 0.5 - norm * (h * 0.34);
+          return { x, y };
+        });
+        if (pts.length > 1) {
+          ectx.save();
+          const cg = ectx.createLinearGradient(0, 0, w, 0);
+          cg.addColorStop(0, '#fb7185');
+          cg.addColorStop(0.25, '#fbbf24');
+          cg.addColorStop(0.5, '#34d399');
+          cg.addColorStop(0.75, '#38bdf8');
+          cg.addColorStop(1, '#e879f9');
+          ectx.strokeStyle = cg;
+          ectx.lineWidth = 2.4;
+          ectx.shadowColor = 'rgba(56, 189, 248, 0.65)';
+          ectx.shadowBlur = 8;
+          ectx.beginPath();
+          ectx.moveTo(pts[0].x, pts[0].y);
+          for (let i = 0; i < pts.length - 1; i++) {
+            const xc = (pts[i].x + pts[i + 1].x) / 2;
+            const yc = (pts[i].y + pts[i + 1].y) / 2;
+            ectx.quadraticCurveTo(pts[i].x, pts[i].y, xc, yc);
+          }
+          ectx.lineTo(pts[pts.length - 1].x, pts[pts.length - 1].y);
+          ectx.stroke();
+          ectx.restore();
+          pts.forEach((p) => {
+            ectx.fillStyle = '#ffffff';
+            ectx.beginPath();
+            ectx.arc(p.x, p.y, 3, 0, Math.PI * 2);
+            ectx.fill();
+          });
+        }
       }
 
       function drawVisualizer() {
@@ -682,30 +765,51 @@
           const bars = 32;
           const gap = 2.5;
           const barW = Math.max(2.5, (w - gap * (bars - 1)) / bars);
+
+          let nativeBins = null;
+          if (isPlaying && hasAndroidBridge() && window.ShiftAndroid.getSpectrumData) {
+            try {
+              const csv = window.ShiftAndroid.getSpectrumData();
+              if (csv) {
+                const parsed = csv.split(',').map(Number);
+                if (parsed.length >= 16 && parsed.some((n) => n > 0)) nativeBins = parsed;
+              }
+            } catch (e) {}
+          }
+
           let dataArr = null;
-          if (eqAnalyser && isPlaying && !playerAudio.paused) {
+          if (!nativeBins && eqAnalyser && isPlaying && !playerAudio.paused) {
             dataArr = new Uint8Array(eqAnalyser.frequencyBinCount);
             eqAnalyser.getByteFrequencyData(dataArr);
           }
 
           const tSec = (ts || performance.now()) * 0.0045;
-          const grad = ctx.createLinearGradient(0, h, w, 0);
-          grad.addColorStop(0, '#818cf8');
-          grad.addColorStop(0.5, '#38bdf8');
-          grad.addColorStop(1, '#c084fc');
+          const grad = ctx.createLinearGradient(0, 0, w, 0);
+          grad.addColorStop(0, '#f43f5e');
+          grad.addColorStop(0.2, '#f59e0b');
+          grad.addColorStop(0.4, '#10b981');
+          grad.addColorStop(0.65, '#06b6d4');
+          grad.addColorStop(0.85, '#6366f1');
+          grad.addColorStop(1, '#ec4899');
 
           for (let i = 0; i < bars; i++) {
-            let val = 0.08;
+            let target = 0.08;
             if (isPlaying) {
-              if (dataArr && dataArr[i % dataArr.length] > 0) {
-                val = Math.max(0.14, dataArr[i % dataArr.length] / 255);
+              if (nativeBins) {
+                target = Math.max(0.08, Math.min(1, (nativeBins[i] || 0) / 100));
+              } else if (dataArr && dataArr[i % dataArr.length] > 0) {
+                target = Math.max(0.12, dataArr[i % dataArr.length] / 255);
               } else {
                 const wave1 = Math.sin(tSec * 1.4 + i * 0.42);
                 const wave2 = Math.cos(tSec * 2.1 - i * 0.27);
                 const wave3 = Math.sin(tSec * 0.8 + i * 0.75);
-                val = 0.22 + 0.68 * Math.abs((wave1 * 0.5 + wave2 * 0.3 + wave3 * 0.2));
+                target = 0.22 + 0.68 * Math.abs((wave1 * 0.5 + wave2 * 0.3 + wave3 * 0.2));
               }
             }
+            const alpha = target > vizSmooth[i] ? 0.55 : 0.24;
+            vizSmooth[i] += (target - vizSmooth[i]) * alpha;
+            const val = isPlaying ? vizSmooth[i] : 0.08;
+
             const barH = Math.max(3, val * (h - 4));
             const x = i * (barW + gap);
             const y = h - barH;
@@ -715,6 +819,8 @@
             else ctx.rect(x, y, barW, barH);
             ctx.fill();
           }
+
+          drawEqVisualizer();
 
           if (isPlaying) {
             eqAnimId = requestAnimationFrame(renderFrame);
@@ -2171,6 +2277,7 @@
       $('openEqModalBtn').addEventListener('click', () => {
         $('eqModal').classList.remove('hidden');
         $('eqModal').classList.add('flex');
+        drawEqVisualizer();
         if (window.lucide) lucide.createIcons();
       });
       $('closeEqModalBtn').addEventListener('click', () => {
