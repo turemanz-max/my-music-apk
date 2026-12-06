@@ -570,6 +570,8 @@
       let musicTracks = []; // [{ id, name, size, type, blob }]
       let currentTrackIdx = -1;
       let isPlaying = false;
+      const SHUFFLE_KEY = 'music_shuffle_v1';
+      const REPEAT_KEY = 'music_repeat_v1';
       let isShuffle = false;
       let repeatMode = 'all'; // 'all' | 'one' | 'none'
       let currentAudioUrl = null;
@@ -1874,22 +1876,45 @@
         $('musicVolumeLabel').textContent = `${Math.round(v * 100)}%`;
       });
 
+      function syncPlayModeToAndroid() {
+        if (hasAndroidBridge() && window.ShiftAndroid.setPlayMode) {
+          try { window.ShiftAndroid.setPlayMode(Boolean(isShuffle), repeatMode); } catch (e) {}
+        }
+      }
+      function updateShuffleBtnUI() {
+        if (!$('musicShuffleBtn')) return;
+        $('musicShuffleBtn').className = `p-1.5 rounded-xl transition-colors ${isShuffle ? 'text-cyan-300 bg-white/25 ring-1 ring-cyan-400/50' : 'text-slate-300 hover:text-white hover:bg-white/10'}`;
+      }
       $('musicShuffleBtn').addEventListener('click', () => {
         isShuffle = !isShuffle;
-        $('musicShuffleBtn').className = `p-2 rounded-xl transition-colors ${isShuffle ? 'text-indigo-300 bg-white/20' : 'text-slate-300 hover:text-white hover:bg-white/10'}`;
-        showToast(isShuffle ? '랜덤 재생이 켜졌습니다.' : '순서대로 재생합니다.');
+        nativePrefSet(SHUFFLE_KEY, isShuffle ? '1' : '0');
+        updateShuffleBtnUI();
+        syncPlayModeToAndroid();
+        showToast(isShuffle ? (currentLang === 'en' ? 'Shuffle ON' : currentLang === 'ja' ? 'シャッフルON' : '셔플(랜덤) 재생이 켜졌습니다.') : (currentLang === 'en' ? 'Shuffle OFF' : currentLang === 'ja' ? 'シャッフルOFF' : '순서대로 재생합니다.'));
       });
 
       function updateRepeatBtnUI() {
         if (!$('musicRepeatBtn')) return;
         $('musicRepeatBtn').textContent = repeatMode === 'one' ? tr('repeatOne') : repeatMode === 'none' ? tr('repeatOff') : tr('repeatAll');
+        $('musicRepeatBtn').className = repeatMode === 'none'
+          ? 'px-2 py-1 rounded-xl text-[11px] font-bold text-slate-400 bg-white/5 hover:bg-white/15 transition-colors shrink-0'
+          : 'px-2 py-1 rounded-xl text-[11px] font-bold text-indigo-300 bg-white/10 hover:bg-white/20 transition-colors shrink-0';
       }
       $('musicRepeatBtn').addEventListener('click', () => {
         if (repeatMode === 'all') repeatMode = 'one';
         else if (repeatMode === 'one') repeatMode = 'none';
         else repeatMode = 'all';
+        nativePrefSet(REPEAT_KEY, repeatMode);
         updateRepeatBtnUI();
+        syncPlayModeToAndroid();
       });
+
+      isShuffle = nativePrefGet(SHUFFLE_KEY, '0') === '1';
+      repeatMode = nativePrefGet(REPEAT_KEY, 'all');
+      if (!['all', 'one', 'none'].includes(repeatMode)) repeatMode = 'all';
+      updateShuffleBtnUI();
+      updateRepeatBtnUI();
+      syncPlayModeToAndroid();
 
       $('musicPlaylistContainer').addEventListener('keydown', (e) => {
         if (e.key === 'Enter' && (e.target.id === 'ytNameInput' || e.target.id === 'ytQueryInput')) {
