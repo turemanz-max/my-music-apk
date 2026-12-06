@@ -54,8 +54,8 @@
         <div id="localMusicPanel" class="flex-1 min-h-0 flex flex-col gap-2.5">
         <!-- Now Playing Card (Sticky & Compact) -->
         <div id="nowPlayingCard" class="shrink-0 bg-gradient-to-br from-slate-900 via-indigo-950 to-slate-900 text-white rounded-2xl p-3 shadow-lg space-y-2">
-          <div class="flex items-center justify-between gap-2.5">
-            <div class="flex items-center gap-2.5 min-w-0">
+          <div id="nowPlayingHeaderTap" class="flex items-center justify-between gap-2.5 cursor-pointer group" title="눌러서 확대 플레이어 열기">
+            <div class="flex items-center gap-2.5 min-w-0 flex-1">
               <div class="w-9 h-9 rounded-xl bg-indigo-500/30 border border-indigo-400/30 flex items-center justify-center shrink-0">
                 <i data-lucide="disc-3" id="musicDiscIcon" class="w-5 h-5 text-indigo-300"></i>
               </div>
@@ -67,11 +67,12 @@
 
             <input id="musicFileInput" type="file" accept="audio/*,.lrc,.srt,.txt" multiple class="hidden" />
             <input id="musicFolderInput" type="file" webkitdirectory directory multiple class="hidden" />
+            <input id="lyricsFileInput" type="file" accept=".lrc,.srt,.txt" class="hidden" />
           </div>
 
           <!-- Spectrum Visualizer + Progress / Seek Bar -->
           <div class="space-y-1">
-            <canvas id="nowPlayingVisualizer" class="w-full h-7 rounded-lg"></canvas>
+            <canvas id="nowPlayingVisualizer" class="w-full h-7 rounded-lg cursor-pointer" title="눌러서 확대 플레이어 열기"></canvas>
             <input id="musicSeekBar" type="range" min="0" max="100" value="0" class="w-full accent-indigo-400 cursor-pointer h-1.5 rounded-lg" />
             <div class="flex items-center justify-between text-[10px] text-slate-300 tabular-nums">
               <span id="musicCurrentTime">00:00</span>
@@ -137,6 +138,7 @@
                   <i data-lucide="arrow-up-down" class="w-3.5 h-3.5"></i>
                   <span id="musicReorderModeTxt">순서 이동</span>
                 </button>
+                <button id="togglePlHeaderBtn" type="button" class="shrink-0 whitespace-nowrap px-2 py-1 rounded-lg text-xs font-bold bg-slate-100 text-slate-700 hover:bg-slate-200 transition-colors" title="탭·검색 접기/펼치기">▲</button>
               </div>
             </div>
             <div id="musicReorderHintBar" class="hidden fixed bottom-[106px] inset-x-0 z-30 mx-auto max-w-6xl px-4 py-2.5 bg-indigo-50/95 backdrop-blur border-t border-indigo-200 shadow-[0_-6px_20px_rgba(15,23,42,0.12)] flex flex-wrap items-center justify-between gap-2">
@@ -165,7 +167,7 @@
               </div>
               <button id="ytBackToMusicBtn" type="button" class="px-2.5 py-1 rounded-lg text-xs font-semibold bg-slate-100 text-slate-700 hover:bg-slate-200 transition-colors">← 내 음악</button>
             </div>
-            <div class="relative">
+            <div id="musicSearchWrap" class="relative">
               <i data-lucide="search" class="w-3.5 h-3.5 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none"></i>
               <input id="musicSearchInput" type="search" placeholder="내 음악 파일 이름 검색..." class="w-full pl-8 pr-3 py-1.5 text-xs rounded-xl border border-slate-200 bg-slate-50 focus:bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500" />
             </div>
@@ -263,7 +265,7 @@
   </div>
 
   <!-- Pro 10-Band Equalizer Modal -->
-  <div id="eqModal" class="fixed inset-0 z-40 hidden items-center justify-center bg-slate-950/70 backdrop-blur-sm p-3 sm:p-4">
+  <div id="eqModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-950/70 backdrop-blur-sm p-3 sm:p-4">
     <div class="bg-gradient-to-b from-slate-900 via-slate-950 to-indigo-950 text-white rounded-3xl max-w-lg w-full shadow-2xl border border-indigo-500/30 overflow-hidden">
       <div class="px-4 py-3.5 border-b border-white/10 flex items-center justify-between">
         <h3 class="text-sm sm:text-base font-extrabold text-white flex items-center gap-2">
@@ -428,6 +430,140 @@
       <div class="px-4 py-3 border-t border-slate-100 bg-slate-50 flex justify-end gap-2">
         <button id="cancelNewPlPopupBtn" type="button" class="px-3.5 py-2 rounded-xl text-xs font-semibold bg-slate-200 text-slate-700 hover:bg-slate-300">취소</button>
         <button id="confirmNewPlPopupBtn" type="button" class="px-4 py-2 rounded-xl text-xs font-bold bg-indigo-600 text-white hover:bg-indigo-700">만들기</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Expanded Full-Screen Visual Player (15650 style) -->
+  <div id="expandedPlayerModal" class="fixed inset-0 z-40 hidden flex-col bg-gradient-to-b from-slate-900 via-[#141b29] to-black text-white px-4 pt-3 pb-[60px] sm:pb-6 overflow-hidden">
+    <!-- Top Bar -->
+    <div class="flex items-center justify-between gap-2 shrink-0">
+      <div class="flex items-center gap-1.5">
+        <button id="expEqBtn" type="button" class="w-9 h-9 rounded-full bg-white/10 hover:bg-white/20 flex items-center justify-center text-slate-200" aria-label="이퀄라이저">
+          <i data-lucide="sliders-horizontal" class="w-4 h-4"></i>
+        </button>
+        <button id="expQuickListBtn" type="button" class="w-9 h-9 rounded-full bg-white/10 hover:bg-white/20 flex items-center justify-center text-lime-300" aria-label="곡명 리스트" title="곡명 리스트">
+          <i data-lucide="list-music" class="w-4 h-4"></i>
+        </button>
+      </div>
+      <span class="text-xs font-bold tracking-wide text-slate-300">지금 재생 중</span>
+      <div class="flex items-center gap-1.5">
+        <button id="expFavBtn" type="button" class="w-9 h-9 rounded-full bg-white/10 hover:bg-white/20 flex items-center justify-center text-slate-200" aria-label="즐겨찾기">
+          <i data-lucide="heart" class="w-4 h-4"></i>
+        </button>
+        <button id="closeExpandedPlayerBtn" type="button" class="w-9 h-9 rounded-full bg-white/10 hover:bg-white/20 flex items-center justify-center text-slate-200" aria-label="닫기">
+          <i data-lucide="chevron-down" class="w-5 h-5"></i>
+        </button>
+      </div>
+    </div>
+
+    <!-- Visual Stage (Default) -->
+    <div id="expVisualStage" class="flex-1 min-h-0 flex flex-col items-center justify-between py-2">
+      <!-- Circular Disc -->
+      <div class="relative flex items-center justify-center mt-1">
+        <div class="absolute w-48 h-48 sm:w-56 sm:h-56 rounded-full bg-gradient-to-tr from-pink-500/15 via-lime-400/15 to-emerald-400/15 blur-2xl pointer-events-none"></div>
+        <div id="expDiscSpin" class="w-40 h-40 sm:w-48 sm:h-48 rounded-full bg-gradient-to-br from-slate-800 via-indigo-950 to-slate-900 border-2 border-white/15 shadow-[0_12px_40px_rgba(0,0,0,0.65)] flex flex-col items-center justify-center relative overflow-hidden">
+          <div class="w-32 h-32 sm:w-40 sm:h-40 rounded-full border border-white/10 flex flex-col items-center justify-center bg-black/30">
+            <i data-lucide="disc-3" class="w-14 h-14 text-lime-300/80"></i>
+            <span class="mt-1 text-[10px] font-bold tracking-widest uppercase text-slate-400">OnSound</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- 2-Line Live Subtitle Display (Current + Upcoming Next Line) -->
+      <div id="expTwoLineLyricBox" class="w-full max-w-md px-4 py-3 rounded-2xl bg-white/[0.04] border border-white/10 text-center space-y-1.5 cursor-pointer">
+        <p id="expLyricCurLine" class="text-sm font-bold text-lime-300 leading-snug line-clamp-2 min-h-[22px]">♪ 자막 없음 (눌러서 가사·자막 추가)</p>
+        <p id="expLyricNextLine" class="text-xs font-medium text-slate-400 leading-snug line-clamp-1 min-h-[18px]"></p>
+      </div>
+
+      <!-- Track Title -->
+      <div class="w-full max-w-md text-center px-3 space-y-0.5">
+        <h2 id="expTrackTitle" class="text-lg sm:text-xl font-extrabold text-white truncate">곡을 선택해 주세요</h2>
+        <p id="expTrackArtist" class="text-xs text-slate-400 truncate"></p>
+      </div>
+    </div>
+
+    <!-- Lyrics Stage (Subtitle Tab) -->
+    <div id="expLyricsStage" class="hidden flex-1 min-h-0 flex-col gap-2 py-2 max-w-md w-full mx-auto">
+      <div class="flex items-center justify-between gap-2 px-1 shrink-0">
+        <div class="min-w-0">
+          <div id="expLyricsTitle" class="text-xs font-bold text-white truncate"></div>
+          <div class="text-[10px] text-slate-400">타임스탬프 줄을 누르면 해당 위치로 이동</div>
+        </div>
+        <div class="flex items-center gap-1 shrink-0">
+          <button id="expLyricSizeBtn" type="button" class="px-2 py-1 rounded-lg text-[11px] font-bold bg-white/10 hover:bg-white/20 text-slate-200 whitespace-nowrap" title="자막 글자 크기 변경">가 보통</button>
+          <button id="expAutoLyricsBtn" type="button" class="px-2 py-1 rounded-lg text-[11px] font-bold bg-cyan-500/20 border border-cyan-400/40 hover:bg-cyan-500/30 text-cyan-300 whitespace-nowrap">✨ 자동</button>
+          <button id="expSearchLyricsBtn" type="button" class="px-2 py-1 rounded-lg text-[11px] font-bold bg-white/10 hover:bg-white/20 text-amber-300 whitespace-nowrap">🔍 검색</button>
+          <button id="expLoadSubBtn2" type="button" class="px-2 py-1 rounded-lg text-[11px] font-bold bg-white/10 hover:bg-white/20 text-lime-300 whitespace-nowrap">📄 .LRC</button>
+          <button id="openLyricsEditBtn" type="button" class="px-2 py-1 rounded-lg text-[11px] font-bold bg-indigo-600 hover:bg-indigo-500 text-white whitespace-nowrap">✏️ 입력</button>
+        </div>
+      </div>
+      <div id="lyricsDisplayBox" class="flex-1 min-h-0 overflow-y-auto rounded-2xl bg-black/35 border border-white/10 p-4 text-center space-y-1.5">
+        <div class="py-12 text-xs text-slate-400">등록된 자막·가사가 없습니다.</div>
+      </div>
+    </div>
+
+    <!-- Quick Song List Stage -->
+    <div id="expListStage" class="hidden flex-1 min-h-0 flex-col gap-2 py-2 max-w-md w-full mx-auto">
+      <div class="flex items-center justify-between px-1 shrink-0">
+        <span class="text-xs font-bold text-slate-200">곡명 리스트 (<span id="expListCountTxt">0</span>)</span>
+        <button id="expBackVisualFromListBtn" type="button" class="px-2.5 py-1 rounded-lg text-[11px] font-bold bg-white/10 hover:bg-white/20 text-lime-300">비주얼로</button>
+      </div>
+      <div id="expQuickListBox" class="flex-1 min-h-0 overflow-y-auto rounded-2xl bg-black/35 border border-white/10 divide-y divide-white/10"></div>
+    </div>
+
+    <!-- Playback Controls + Seek + Bottom Tabs -->
+    <div class="shrink-0 w-full max-w-md mx-auto space-y-2.5 pt-1">
+      <div class="flex items-center justify-between px-3">
+        <button id="expShuffleBtn" type="button" class="p-2 rounded-xl text-slate-300 hover:bg-white/10" aria-label="셔플">
+          <i data-lucide="shuffle" class="w-5 h-5"></i>
+        </button>
+        <button id="expPrevBtn" type="button" class="p-2.5 rounded-2xl text-white hover:bg-white/10" aria-label="이전 곡">
+          <i data-lucide="skip-back" class="w-6 h-6"></i>
+        </button>
+        <button id="expPlayPauseBtn" type="button" class="w-14 h-14 rounded-full bg-slate-800/95 text-slate-100 border border-white/20 shadow-lg hover:bg-slate-700 flex items-center justify-center active:scale-95 transition-transform" aria-label="재생/일시정지">
+          <i data-lucide="play" class="w-7 h-7 ml-0.5"></i>
+        </button>
+        <button id="expNextBtn" type="button" class="p-2.5 rounded-2xl text-white hover:bg-white/10" aria-label="다음 곡">
+          <i data-lucide="skip-forward" class="w-6 h-6"></i>
+        </button>
+        <button id="expRepeatBtn" type="button" class="px-2.5 py-1.5 rounded-xl text-xs font-bold text-slate-200 bg-white/10 hover:bg-white/20">전체반복</button>
+      </div>
+
+      <div class="space-y-1">
+        <input id="expSeekBar" type="range" min="0" max="100" value="0" class="w-full accent-lime-400/80 cursor-pointer h-1.5 rounded-lg" />
+        <div class="flex items-center justify-between text-[11px] font-semibold text-slate-300 tabular-nums">
+          <span id="expArcCurTime">00:00</span>
+          <span id="expArcTotTime">00:00</span>
+        </div>
+      </div>
+
+      <div class="flex items-center justify-around pt-1 border-t border-white/10 text-xs font-bold">
+        <button id="expTabVisualBtn" type="button" class="px-4 py-1 text-lime-300 border-b-2 border-lime-300">비주얼</button>
+        <button id="expTabLyricsBtn" type="button" class="px-4 py-1 text-slate-400 hover:text-white">가사 · 자막</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Lyrics Paste/Edit Modal -->
+  <div id="lyricsEditModal" class="fixed inset-0 z-50 hidden items-start pt-14 sm:items-center sm:pt-4 justify-center bg-slate-950/70 backdrop-blur-sm p-4">
+    <div class="bg-white rounded-2xl max-w-md w-full shadow-xl border border-slate-200 overflow-hidden">
+      <div class="px-4 py-3 border-b border-slate-100 flex items-center justify-between">
+        <h3 class="text-sm font-bold text-slate-900">가사 · 자막 입력/수정</h3>
+        <button id="closeLyricsEditBtn" type="button" class="p-1 rounded-lg hover:bg-slate-100 text-slate-500">
+          <i data-lucide="x" class="w-4 h-4"></i>
+        </button>
+      </div>
+      <div class="p-4 space-y-2.5">
+        <div class="flex items-center justify-between gap-2 bg-slate-50 border border-slate-200 rounded-xl px-3 py-2">
+          <span class="text-[11px] font-semibold text-slate-600">현재 시간: <strong id="lyricsSyncCurTime" class="text-indigo-600 tabular-nums">00:00</strong></span>
+          <button id="stampLyricTimeBtn" type="button" class="px-3 py-1.5 rounded-lg text-[11px] font-bold bg-emerald-600 text-white hover:bg-emerald-700 active:scale-95 transition-all whitespace-nowrap">⏱ 현재 시간 찍기</button>
+        </div>
+        <textarea id="lyricsEditTextarea" rows="8" placeholder="[00:12.00] 가사를 입력하거나 일반 가사를 붙여넣은 뒤, 노래를 들으며 위 버튼을 눌러 시간을 찍으세요." class="w-full text-xs rounded-xl border border-slate-200 p-3 focus:outline-none focus:ring-2 focus:ring-indigo-500"></textarea>
+      </div>
+      <div class="px-4 py-3 border-t border-slate-100 bg-slate-50 flex justify-end gap-2">
+        <button id="cancelLyricsEditBtn" type="button" class="px-3.5 py-2 rounded-xl text-xs font-semibold bg-slate-200 text-slate-700 hover:bg-slate-300">취소</button>
+        <button id="saveLyricsEditBtn" type="button" class="px-4 py-2 rounded-xl text-xs font-bold bg-indigo-600 text-white hover:bg-indigo-700">저장</button>
       </div>
     </div>
   </div>
@@ -833,12 +969,12 @@
 
           const tSec = (ts || performance.now()) * 0.0045;
           const grad = ctx.createLinearGradient(0, 0, w, 0);
-          grad.addColorStop(0, '#f43f5e');
-          grad.addColorStop(0.2, '#f59e0b');
-          grad.addColorStop(0.4, '#10b981');
-          grad.addColorStop(0.65, '#06b6d4');
-          grad.addColorStop(0.85, '#6366f1');
-          grad.addColorStop(1, '#ec4899');
+          grad.addColorStop(0, 'rgba(130, 38, 58, 0.46)');
+          grad.addColorStop(0.2, 'rgba(120, 75, 22, 0.46)');
+          grad.addColorStop(0.4, 'rgba(15, 85, 62, 0.46)');
+          grad.addColorStop(0.65, 'rgba(12, 74, 96, 0.48)');
+          grad.addColorStop(0.85, 'rgba(55, 48, 163, 0.48)');
+          grad.addColorStop(1, 'rgba(108, 30, 84, 0.46)');
 
           for (let i = 0; i < bars; i++) {
             let target = 0.08;
@@ -869,6 +1005,71 @@
           }
 
           drawEqVisualizer();
+
+          const expCanvas = $('expandedPlayerModal') && !$('expandedPlayerModal').classList.contains('hidden') ? $('expVisualizerCanvas') : null;
+          if (expCanvas && expCanvas.clientWidth > 0) {
+            const ew = expCanvas.width = expCanvas.clientWidth || 320;
+            const eh = expCanvas.height = expCanvas.clientHeight || 112;
+            const xctx = expCanvas.getContext('2d');
+            xctx.clearRect(0, 0, ew, eh);
+            const eBars = 40;
+            const eGap = 2.5;
+            const eBarW = Math.max(2.5, (ew - eGap * (eBars - 1)) / eBars);
+            const baseLine = eh * 0.72;
+            const maxBarH = eh * 0.56;
+            const centerX = ew * 0.5;
+            for (let i = 0; i < eBars; i++) {
+              let val = 0.08;
+              if (isPlaying) {
+                const w1 = Math.sin(tSec * 1.6 + i * 0.36);
+                const w2 = Math.cos(tSec * 2.4 - i * 0.22);
+                const w3 = Math.sin(tSec * 0.9 + i * 0.68);
+                val = 0.2 + 0.72 * Math.abs(w1 * 0.45 + w2 * 0.35 + w3 * 0.2);
+              }
+              const bh = Math.max(4, val * maxBarH);
+              const bx = i * (eBarW + eGap);
+              const by = baseLine - bh;
+              const hue = 325 - Math.round((i / (eBars - 1)) * 175); // deep dim night palette
+              const colSolid = `hsla(${hue}, 46%, 26%, 0.65)`;
+
+              // Very subtle upward beam
+              if (isPlaying && val > 0.35) {
+                const beamG = xctx.createLinearGradient(0, by, 0, 0);
+                beamG.addColorStop(0, `hsla(${hue}, 45%, 28%, 0.05)`);
+                beamG.addColorStop(1, `hsla(${hue}, 45%, 28%, 0)`);
+                xctx.fillStyle = beamG;
+                xctx.fillRect(bx, 0, eBarW, by);
+              }
+
+              // Main bar
+              xctx.fillStyle = isPlaying ? colSolid : 'rgba(148,163,184,0.14)';
+              xctx.beginPath();
+              if (xctx.roundRect) xctx.roundRect(bx, by, eBarW, bh, 2);
+              else xctx.rect(bx, by, eBarW, bh);
+              xctx.fill();
+
+              // Floating dim dot cap
+              if (isPlaying) {
+                xctx.fillStyle = `hsla(${hue}, 50%, 36%, 0.62)`;
+                xctx.beginPath();
+                xctx.arc(bx + eBarW * 0.5, Math.max(3, by - 4), Math.max(1.5, eBarW * 0.42), 0, Math.PI * 2);
+                xctx.fill();
+              }
+
+              // 3D perspective floor reflection ray
+              const dx = (bx + eBarW * 0.5) - centerX;
+              const rxEnd = centerX + dx * 1.38;
+              const refG = xctx.createLinearGradient(0, baseLine, 0, eh);
+              refG.addColorStop(0, isPlaying ? `hsla(${hue}, 45%, 24%, 0.10)` : 'rgba(148,163,184,0.05)');
+              refG.addColorStop(1, `hsla(${hue}, 85%, 60%, 0)`);
+              xctx.strokeStyle = refG;
+              xctx.lineWidth = Math.max(1.5, eBarW * 0.7);
+              xctx.beginPath();
+              xctx.moveTo(bx + eBarW * 0.5, baseLine + 2);
+              xctx.lineTo(rxEnd, eh);
+              xctx.stroke();
+            }
+          }
 
           if (isPlaying) {
             eqAnimId = requestAnimationFrame(renderFrame);
@@ -1022,12 +1223,18 @@
         drawVisualizer();
         const btn = $('musicPlayPauseBtn');
         const disc = $('musicDiscIcon');
+        const expPp = $('expPlayPauseBtn');
+        const expDisc = $('expDiscSpin');
         if (isPlaying) {
           btn.innerHTML = '<i data-lucide="pause" class="w-6 h-6"></i>';
+          if (expPp) expPp.innerHTML = '<i data-lucide="pause" class="w-7 h-7"></i>';
           if (disc) disc.classList.add('animate-spin');
+          if (expDisc) expDisc.classList.add('animate-[spin_16s_linear_infinite]');
         } else {
           btn.innerHTML = '<i data-lucide="play" class="w-6 h-6 ml-0.5"></i>';
+          if (expPp) expPp.innerHTML = '<i data-lucide="play" class="w-7 h-7 ml-0.5"></i>';
           if (disc) disc.classList.remove('animate-spin');
+          if (expDisc) expDisc.classList.remove('animate-[spin_16s_linear_infinite]');
         }
         if (window.lucide) lucide.createIcons();
       }
@@ -1700,9 +1907,16 @@
       playerAudio.addEventListener('timeupdate', () => {
         const cur = playerAudio.currentTime || 0;
         const dur = playerAudio.duration || 0;
-        $('musicCurrentTime').textContent = formatTrackSec(cur);
-        $('musicTotalTime').textContent = formatTrackSec(dur);
-        $('musicSeekBar').value = dur > 0 ? String(Math.round((cur / dur) * 100)) : '0';
+        const pct = dur > 0 ? Math.min(100, (cur / dur) * 100) : 0;
+        const curStr = formatTrackSec(cur);
+        const durStr = formatTrackSec(dur);
+        $('musicCurrentTime').textContent = curStr;
+        $('musicTotalTime').textContent = durStr;
+        $('musicSeekBar').value = String(Math.round(pct));
+        if ($('expSeekBar')) $('expSeekBar').value = String(Math.round(pct));
+        if ($('expArcCurTime')) $('expArcCurTime').textContent = curStr;
+        if ($('expArcTotTime')) $('expArcTotTime').textContent = durStr;
+        if ($('expTopBarFill')) $('expTopBarFill').style.width = `${pct}%`;
         syncLyricsToTime(cur);
         try {
           if ('mediaSession' in navigator) {
@@ -1925,13 +2139,22 @@
                 nativeDurationMs = Number(st.durationMs) || 0;
                 const posMs = Number(st.positionMs) || 0;
                 if (nativeDurationMs > 0) {
-                  $('musicSeekBar').value = String(Math.min(100, Math.round((posMs / nativeDurationMs) * 100)));
-                  $('musicCurrentTime').textContent = formatTrackSec(posMs / 1000);
-                  $('musicTotalTime').textContent = formatTrackSec(nativeDurationMs / 1000);
+                  const npct = Math.min(100, (posMs / nativeDurationMs) * 100);
+                  const nCurStr = formatTrackSec(posMs / 1000);
+                  const nDurStr = formatTrackSec(nativeDurationMs / 1000);
+                  $('musicSeekBar').value = String(Math.round(npct));
+                  $('musicCurrentTime').textContent = nCurStr;
+                  $('musicTotalTime').textContent = nDurStr;
+                  if ($('expSeekBar')) $('expSeekBar').value = String(Math.round(npct));
+                  if ($('expArcCurTime')) $('expArcCurTime').textContent = nCurStr;
+                  if ($('expArcTotTime')) $('expArcTotTime').textContent = nDurStr;
+                  if ($('expTopBarFill')) $('expTopBarFill').style.width = `${npct}%`;
+                  syncLyricsToTime(posMs / 1000);
                 }
                 if (changed) {
                   $('musicNowTitle').textContent = curTr.name;
                   $('musicNowMeta').textContent = `${st.index + 1} / ${musicTracks.length} · ${curTr.size ? (curTr.size / (1024 * 1024)).toFixed(1) + ' MB' : ''}`;
+                  loadCurrentTrackLyrics();
                   updatePlayPauseUI();
                   drawVisualizer();
                   renderPlaylist();
@@ -2333,6 +2556,26 @@
         return lines.map((l) => l.trim()).filter(Boolean).map((txt) => ({ time: null, text: txt }));
       }
 
+      const LYRIC_SIZE_KEY = 'music_lyric_size_v1';
+      const LYRIC_SIZE_PRESETS = [
+        { label: '가 작게', idleCls: 'text-[11px]', actCls: 'text-sm', miniCls: 'text-[11px]' },
+        { label: '가 보통', idleCls: 'text-xs sm:text-sm', actCls: 'text-base sm:text-lg', miniCls: 'text-xs' },
+        { label: '가 크게', idleCls: 'text-sm sm:text-base', actCls: 'text-lg sm:text-xl', miniCls: 'text-sm' },
+        { label: '가 특대', idleCls: 'text-base sm:text-lg', actCls: 'text-xl sm:text-2xl', miniCls: 'text-base' }
+      ];
+      let lyricSizeIdx = Number(nativePrefGet(LYRIC_SIZE_KEY, '1'));
+      if (isNaN(lyricSizeIdx) || lyricSizeIdx < 0 || lyricSizeIdx >= LYRIC_SIZE_PRESETS.length) lyricSizeIdx = 1;
+      function applyLyricSizeUI() {
+        const cfg = LYRIC_SIZE_PRESETS[lyricSizeIdx] || LYRIC_SIZE_PRESETS[1];
+        if ($('expLyricSizeBtn')) $('expLyricSizeBtn').textContent = cfg.label;
+        if ($('expLyricCurLine')) {
+          $('expLyricCurLine').className = `${cfg.actCls} font-bold text-lime-300 leading-snug line-clamp-2 min-h-[22px]`;
+        }
+        if ($('expLyricNextLine')) {
+          $('expLyricNextLine').className = `${cfg.miniCls} font-medium text-slate-400 leading-snug line-clamp-1 min-h-[18px]`;
+        }
+        renderLyricsBox();
+      }
       function renderLyricsBox() {
         const box = $('lyricsDisplayBox');
         if (!box) return;
@@ -2345,10 +2588,12 @@
           box.innerHTML = '<p class="text-xs text-slate-400 pt-14">이 곡에 등록된 자막이 없습니다. 위 버튼으로 자막을 추가해 보세요.</p>';
           return;
         }
+        const sizeCfg = LYRIC_SIZE_PRESETS[lyricSizeIdx] || LYRIC_SIZE_PRESETS[1];
         box.innerHTML = parsedLyrics.map((item, i) => {
           const isAct = i === activeLyricIdx;
-          const clickable = item.time !== null ? 'cursor-pointer hover:text-indigo-500' : '';
-          return `<div data-lyric-idx="${i}" class="lyric-line text-xs sm:text-sm py-1 px-2 rounded-lg transition-all ${clickable} ${isAct ? 'font-extrabold text-indigo-600 bg-indigo-50 scale-[1.02]' : 'text-slate-600'}">${item.text}</div>`;
+          const clickable = item.time !== null ? 'cursor-pointer hover:text-lime-200' : '';
+          const szCls = isAct ? sizeCfg.actCls : sizeCfg.idleCls;
+          return `<div data-lyric-idx="${i}" class="lyric-line ${szCls} py-1.5 px-2.5 rounded-xl transition-all ${clickable} ${isAct ? 'font-extrabold text-lime-300 bg-white/10' : 'text-slate-300/85'}">${item.text}</div>`;
         }).join('');
       }
 
@@ -2372,6 +2617,12 @@
         if (nextIdx !== activeLyricIdx) {
           activeLyricIdx = nextIdx;
           renderLyricsBox();
+          if ($('expLyricCurLine') && activeLyricIdx >= 0 && parsedLyrics[activeLyricIdx]) {
+            $('expLyricCurLine').textContent = parsedLyrics[activeLyricIdx].text;
+            if ($('expLyricNextLine')) {
+              $('expLyricNextLine').textContent = parsedLyrics[activeLyricIdx + 1] ? parsedLyrics[activeLyricIdx + 1].text : '';
+            }
+          }
           if (activeLyricIdx >= 0) {
             const box = $('lyricsDisplayBox');
             const activeEl = box && box.querySelector(`[data-lyric-idx="${activeLyricIdx}"]`);
@@ -2383,9 +2634,50 @@
         }
       }
 
+      const LYRICS_MAP_KEY = 'music_lyrics_map_v1';
+      let savedLyricsMap = {};
+      try { savedLyricsMap = JSON.parse(nativePrefGet(LYRICS_MAP_KEY, '{}') || '{}') || {}; } catch (e) { savedLyricsMap = {}; }
+      function saveLyricsMap() {
+        try { nativePrefSet(LYRICS_MAP_KEY, JSON.stringify(savedLyricsMap)); } catch (e) {}
+      }
+      function getTrackLyricsKey(trk) {
+        return trk ? (trk.androidUri || trk.id || trk.name || '') : '';
+      }
+      function updateExpandedPlayerInfo() {
+        const trk = currentTrackIdx >= 0 ? musicTracks[currentTrackIdx] : null;
+        if ($('expTrackTitle')) $('expTrackTitle').textContent = trk ? trk.name : '곡을 선택해 주세요';
+        if ($('expLyricsTitle')) $('expLyricsTitle').textContent = trk ? trk.name : '';
+        if ($('expTrackArtist')) $('expTrackArtist').textContent = trk ? ([trk.artist, trk.album].filter(Boolean).join(' · ') || 'OnSound Music') : '';
+        if ($('expFavBtn') && trk) {
+          const isFav = favoriteIds.has(trk.id);
+          $('expFavBtn').innerHTML = `<i data-lucide="heart" class="w-4 h-4 ${isFav ? 'fill-rose-500 text-rose-500' : ''}"></i>`;
+        }
+        if ($('expShuffleBtn')) {
+          $('expShuffleBtn').className = `p-2 rounded-xl transition-colors ${isShuffle ? 'text-lime-300 bg-white/15' : 'text-slate-300 hover:bg-white/10'}`;
+        }
+        if ($('expRepeatBtn')) {
+          const t = MUSIC_I18N[currentLang] || MUSIC_I18N.ko;
+          $('expRepeatBtn').textContent = repeatMode === 'one' ? t.repOne : repeatMode === 'none' ? t.repOff : t.repAll;
+        }
+        if (window.lucide) lucide.createIcons();
+      }
       function loadCurrentTrackLyrics() {
         activeLyricIdx = -1;
         parsedLyrics = [];
+        const trk = currentTrackIdx >= 0 ? musicTracks[currentTrackIdx] : null;
+        if (trk) {
+          const k = getTrackLyricsKey(trk);
+          const raw = (k && savedLyricsMap[k]) || trk.lyrics || '';
+          if (raw) parsedLyrics = parseLyricsText(raw);
+        }
+        renderLyricsBox();
+        if ($('expLyricCurLine')) {
+          $('expLyricCurLine').textContent = parsedLyrics.length > 0 ? parsedLyrics[0].text : '♪ 자막 없음 (눌러서 가사·자막 추가)';
+        }
+        if ($('expLyricNextLine')) {
+          $('expLyricNextLine').textContent = parsedLyrics.length > 1 ? parsedLyrics[1].text : '';
+        }
+        updateExpandedPlayerInfo();
       }
 
 
@@ -2607,6 +2899,295 @@
         applyMusicI18n();
         if (typeof renderPlaylist === 'function') renderPlaylist();
       });
+
+        function renderExpQuickList() {
+        const box = $('expQuickListBox');
+        if (!box) return;
+        if ($('expListCountTxt')) $('expListCountTxt').textContent = String(musicTracks.length);
+        if (musicTracks.length === 0) {
+          box.innerHTML = '<div class="py-12 text-center text-xs text-slate-400">재생 목록이 비어 있습니다.</div>';
+          return;
+        }
+        box.innerHTML = musicTracks.map((trk, i) => {
+          const act = i === currentTrackIdx;
+          return `
+            <button type="button" data-exp-play-idx="${i}" class="exp-list-row w-full px-3.5 py-2.5 flex items-center gap-3 text-left transition-colors ${act ? 'bg-lime-300/15' : 'hover:bg-white/5'}">
+              <span class="w-6 text-center text-xs font-extrabold shrink-0 ${act ? 'text-lime-300' : 'text-slate-400'}">${act ? '▶' : (i + 1)}</span>
+              <div class="min-w-0 flex-1">
+                <div class="text-xs font-bold truncate ${act ? 'text-lime-300' : 'text-white'}">${trk.name}</div>
+                ${trk.artist ? `<div class="text-[10px] text-slate-400 truncate">${trk.artist}</div>` : ''}
+              </div>
+            </button>
+          `;
+        }).join('');
+      }
+      function setExpandedTab(tab) {
+        const isVis = tab === 'visual';
+        const isLyr = tab === 'lyrics';
+        const isList = tab === 'list';
+        if ($('expVisualStage')) { $('expVisualStage').classList.toggle('hidden', !isVis); $('expVisualStage').classList.toggle('flex', isVis); }
+        if ($('expLyricsStage')) { $('expLyricsStage').classList.toggle('hidden', !isLyr); $('expLyricsStage').classList.toggle('flex', isLyr); }
+        if ($('expListStage')) { $('expListStage').classList.toggle('hidden', !isList); $('expListStage').classList.toggle('flex', isList); }
+        if (isList) renderExpQuickList();
+        if ($('expTabVisualBtn')) $('expTabVisualBtn').className = isVis ? 'px-4 py-1 text-lime-300 border-b-2 border-lime-300' : 'px-4 py-1 text-slate-400 hover:text-white';
+        if ($('expTabLyricsBtn')) $('expTabLyricsBtn').className = isLyr ? 'px-4 py-1 text-lime-300 border-b-2 border-lime-300' : 'px-4 py-1 text-slate-400 hover:text-white';
+      }
+      function openExpandedPlayer(tab) {
+        updateExpandedPlayerInfo();
+        if ($('expSeekBar') && $('musicSeekBar')) $('expSeekBar').value = $('musicSeekBar').value;
+        if ($('expArcCurTime') && $('musicCurrentTime')) $('expArcCurTime').textContent = $('musicCurrentTime').textContent;
+        if ($('expArcTotTime') && $('musicTotalTime')) $('expArcTotTime').textContent = $('musicTotalTime').textContent;
+        if ($('expTopBarFill') && $('musicSeekBar')) {
+          const p0 = Number($('musicSeekBar').value) || 0;
+          $('expTopBarFill').style.width = `${p0}%`;
+        }
+        setExpandedTab(tab || 'visual');
+        if ($('expandedPlayerModal')) {
+          $('expandedPlayerModal').classList.remove('hidden');
+          $('expandedPlayerModal').classList.add('flex');
+        }
+        if (window.lucide) lucide.createIcons();
+      }
+      function closeExpandedPlayer() {
+        if ($('expandedPlayerModal')) {
+          $('expandedPlayerModal').classList.add('hidden');
+          $('expandedPlayerModal').classList.remove('flex');
+        }
+      }
+      if ($('nowPlayingHeaderTap')) $('nowPlayingHeaderTap').addEventListener('click', () => openExpandedPlayer('visual'));
+      if ($('nowPlayingVisualizer')) $('nowPlayingVisualizer').addEventListener('click', () => openExpandedPlayer('visual'));
+      if ($('closeExpandedPlayerBtn')) $('closeExpandedPlayerBtn').addEventListener('click', closeExpandedPlayer);
+      if ($('expTabVisualBtn')) $('expTabVisualBtn').addEventListener('click', () => setExpandedTab('visual'));
+      if ($('expTabLyricsBtn')) $('expTabLyricsBtn').addEventListener('click', () => setExpandedTab('lyrics'));
+      if ($('expTwoLineLyricBox')) $('expTwoLineLyricBox').addEventListener('click', () => setExpandedTab('lyrics'));
+      if ($('expPlayPauseBtn')) $('expPlayPauseBtn').addEventListener('click', () => $('musicPlayPauseBtn') && $('musicPlayPauseBtn').click());
+      if ($('expPrevBtn')) $('expPrevBtn').addEventListener('click', playPrevTrack);
+      if ($('expNextBtn')) $('expNextBtn').addEventListener('click', playNextTrack);
+      if ($('expShuffleBtn')) $('expShuffleBtn').addEventListener('click', () => { $('musicShuffleBtn') && $('musicShuffleBtn').click(); updateExpandedPlayerInfo(); });
+      if ($('expRepeatBtn')) $('expRepeatBtn').addEventListener('click', () => { $('musicRepeatBtn') && $('musicRepeatBtn').click(); updateExpandedPlayerInfo(); });
+      if ($('expEqBtn')) $('expEqBtn').addEventListener('click', () => $('openEqModalBtn') && $('openEqModalBtn').click());
+      if ($('expFavBtn')) $('expFavBtn').addEventListener('click', () => {
+        const trk = currentTrackIdx >= 0 ? musicTracks[currentTrackIdx] : null;
+        if (!trk) return;
+        if (favoriteIds.has(trk.id)) favoriteIds.delete(trk.id);
+        else favoriteIds.add(trk.id);
+        saveFavorites();
+        updateExpandedPlayerInfo();
+        renderPlaylist();
+      });
+      if ($('expSeekBar')) {
+        $('expSeekBar').addEventListener('input', (e) => {
+          if ($('musicSeekBar')) {
+            $('musicSeekBar').value = e.target.value;
+            $('musicSeekBar').dispatchEvent(new Event('input'));
+          }
+        });
+      }
+      const triggerLyricsPick = () => {
+        if (currentTrackIdx < 0 || !musicTracks[currentTrackIdx]) { showToast('먼저 곡을 선택해 주세요.'); return; }
+        $('lyricsFileInput') && $('lyricsFileInput').click();
+      };
+      if ($('expQuickListBtn')) $('expQuickListBtn').addEventListener('click', () => {
+        const isListOpen = $('expListStage') && !$('expListStage').classList.contains('hidden');
+        setExpandedTab(isListOpen ? 'visual' : 'list');
+      });
+      if ($('expBackVisualFromListBtn')) $('expBackVisualFromListBtn').addEventListener('click', () => setExpandedTab('visual'));
+      if ($('expQuickListBox')) {
+        $('expQuickListBox').addEventListener('click', (e) => {
+          const row = e.target.closest('.exp-list-row');
+          if (!row) return;
+          const idx = Number(row.getAttribute('data-exp-play-idx'));
+          playTrackAt(idx);
+          setExpandedTab('visual');
+        });
+      }
+      if ($('expLoadSubBtn2')) $('expLoadSubBtn2').addEventListener('click', triggerLyricsPick);
+      if ($('lyricsFileInput')) {
+        $('lyricsFileInput').addEventListener('change', async (e) => {
+          const f = e.target.files && e.target.files[0];
+          e.target.value = '';
+          if (!f || currentTrackIdx < 0 || !musicTracks[currentTrackIdx]) return;
+          const txt = await f.text();
+          const trk = musicTracks[currentTrackIdx];
+          trk.lyrics = txt;
+          const k = getTrackLyricsKey(trk);
+          if (k) { savedLyricsMap[k] = txt; saveLyricsMap(); }
+          loadCurrentTrackLyrics();
+          openExpandedPlayer('lyrics');
+          showToast('자막/가사가 연결되었습니다.');
+        });
+      }
+      if ($('lyricsDisplayBox')) {
+        $('lyricsDisplayBox').addEventListener('click', (e) => {
+          const lineEl = e.target.closest('.lyric-line');
+          if (!lineEl) return;
+          const idx = Number(lineEl.getAttribute('data-lyric-idx'));
+          const item = parsedLyrics[idx];
+          if (!item || item.time === null) return;
+          if (hasAndroidBridge() && window.ShiftAndroid.seekToMs && musicTracks[currentTrackIdx]?.androidUri) {
+            try { window.ShiftAndroid.seekToMs(Math.floor(item.time * 1000)); } catch (e) {}
+          } else {
+            try { playerAudio.currentTime = item.time; } catch (e) {}
+          }
+        });
+      }
+      if ($('expSearchLyricsBtn')) {
+        $('expSearchLyricsBtn').addEventListener('click', () => {
+          const trk = currentTrackIdx >= 0 ? musicTracks[currentTrackIdx] : null;
+          if (!trk) { showToast('먼저 곡을 선택해 주세요.'); return; }
+          const clean = (trk.name || '').replace(/\[[^\]]*\]|\([^)]*\)|lyrics|가사/gi, ' ').replace(/\s+/g, ' ').trim() || trk.name;
+          const url = 'https://www.google.com/search?q=' + encodeURIComponent(clean + ' 가사');
+          if (hasAndroidBridge() && window.ShiftAndroid.openExternalUrl) {
+            try { window.ShiftAndroid.openExternalUrl(url); } catch (e) {}
+          } else {
+            window.open(url, '_blank', 'noopener,noreferrer');
+          }
+        });
+      }
+      applyLyricSizeUI();
+      if ($('expLyricSizeBtn')) {
+        $('expLyricSizeBtn').addEventListener('click', () => {
+          lyricSizeIdx = (lyricSizeIdx + 1) % LYRIC_SIZE_PRESETS.length;
+          nativePrefSet(LYRIC_SIZE_KEY, String(lyricSizeIdx));
+          applyLyricSizeUI();
+        });
+      }
+      if ($('expAutoLyricsBtn')) {
+        $('expAutoLyricsBtn').addEventListener('click', async () => {
+          const trk = currentTrackIdx >= 0 ? musicTracks[currentTrackIdx] : null;
+          if (!trk) { showToast('먼저 곡을 선택해 주세요.'); return; }
+          const btn = $('expAutoLyricsBtn');
+          const orig = btn.textContent;
+          btn.textContent = '검색중...';
+          btn.disabled = true;
+          try {
+            const clean = (trk.name || '')
+              .replace(/\[[^\]]*\]|\([^)]*\)|lyrics|han_rom_eng|가사|클린 음원 버전|\.(mp3|m4a|wav|flac)/gi, ' ')
+              .replace(/\s+/g, ' ').trim() || trk.name;
+            const res = await fetch('https://lrclib.net/api/search?q=' + encodeURIComponent(clean));
+            const list = await res.json();
+            let hit = Array.isArray(list) ? (list.find((x) => x && x.syncedLyrics) || list.find((x) => x && x.plainLyrics)) : null;
+            if (!hit && clean.includes(' - ')) {
+              const parts = clean.split(' - ');
+              const res2 = await fetch('https://lrclib.net/api/search?track_name=' + encodeURIComponent(parts[1].trim()) + '&artist_name=' + encodeURIComponent(parts[0].trim()));
+              const list2 = await res2.json();
+              hit = Array.isArray(list2) ? (list2.find((x) => x && x.syncedLyrics) || list2.find((x) => x && x.plainLyrics)) : null;
+            }
+            const lrcText = hit ? (hit.syncedLyrics || hit.plainLyrics || '') : '';
+            if (lrcText) {
+              trk.lyrics = lrcText;
+              const k = getTrackLyricsKey(trk);
+              if (k) { savedLyricsMap[k] = lrcText; saveLyricsMap(); }
+              loadCurrentTrackLyrics();
+              showToast(hit.syncedLyrics ? '싱크 자막을 자동으로 불러왔습니다!' : '가사를 자동으로 불러왔습니다!');
+            } else {
+              showToast('자동 자막을 찾지 못했습니다. 🔍 검색을 이용해 보세요.');
+            }
+          } catch (e) {
+            showToast('자막 검색 중 오류가 발생했습니다.');
+          } finally {
+            btn.textContent = orig;
+            btn.disabled = false;
+          }
+        });
+      }
+      if ($('openLyricsEditBtn')) {
+        $('openLyricsEditBtn').addEventListener('click', async () => {
+          const trk = currentTrackIdx >= 0 ? musicTracks[currentTrackIdx] : null;
+          if (!trk) { showToast('먼저 곡을 선택해 주세요.'); return; }
+          const k = getTrackLyricsKey(trk);
+          let curVal = (k && savedLyricsMap[k]) || trk.lyrics || '';
+          if (!curVal && navigator.clipboard && navigator.clipboard.readText) {
+            try {
+              const clip = (await navigator.clipboard.readText() || '').trim();
+              if (clip && (clip.includes('\n') || clip.length > 15)) {
+                curVal = clip;
+                showToast('복사한 가사를 자동으로 붙여넣었습니다.');
+              }
+            } catch (e) {}
+          }
+          $('lyricsEditTextarea').value = curVal;
+          $('lyricsEditModal').classList.remove('hidden');
+          $('lyricsEditModal').classList.add('flex');
+        });
+      }
+      const closeLyricsEdit = () => {
+        $('lyricsEditModal').classList.add('hidden');
+        $('lyricsEditModal').classList.remove('flex');
+      };
+      if ($('closeLyricsEditBtn')) $('closeLyricsEditBtn').addEventListener('click', closeLyricsEdit);
+      if ($('cancelLyricsEditBtn')) $('cancelLyricsEditBtn').addEventListener('click', closeLyricsEdit);
+      function getNowPlaybackSec() {
+        if (hasAndroidBridge() && window.ShiftAndroid.getPlaybackStatus) {
+          try {
+            const st = JSON.parse(window.ShiftAndroid.getPlaybackStatus() || '{}');
+            if (typeof st.positionMs === 'number' && st.positionMs >= 0) return st.positionMs / 1000;
+          } catch (e) {}
+        }
+        return playerAudio.currentTime || 0;
+      }
+      setInterval(() => {
+        if ($('lyricsEditModal') && !$('lyricsEditModal').classList.contains('hidden') && $('lyricsSyncCurTime')) {
+          $('lyricsSyncCurTime').textContent = formatTrackSec(getNowPlaybackSec());
+        }
+      }, 300);
+      if ($('stampLyricTimeBtn')) {
+        $('stampLyricTimeBtn').addEventListener('click', () => {
+          const ta = $('lyricsEditTextarea');
+          if (!ta) return;
+          const sec = getNowPlaybackSec();
+          const mm = String(Math.floor(sec / 60)).padStart(2, '0');
+          const ss = String(Math.floor(sec % 60)).padStart(2, '0');
+          const cs = String(Math.floor((sec % 1) * 100)).padStart(2, '0');
+          const tag = `[${mm}:${ss}.${cs}] `;
+          const val = ta.value || '';
+          const pos = ta.selectionStart || 0;
+          const lineStart = val.lastIndexOf('\n', Math.max(0, pos - 1)) + 1;
+          let lineEnd = val.indexOf('\n', pos);
+          if (lineEnd === -1) lineEnd = val.length;
+          const curLine = val.slice(lineStart, lineEnd).replace(/^\[\d{1,2}:\d{2}(?:[.:]\d{1,3})?\]\s*/, '');
+          const updated = val.slice(0, lineStart) + tag + curLine + val.slice(lineEnd);
+          ta.value = updated;
+          const nextLinePos = lineStart + tag.length + curLine.length + 1;
+          ta.focus();
+          const targetCursor = Math.min(updated.length, nextLinePos);
+          ta.setSelectionRange(targetCursor, targetCursor);
+        });
+      }
+      if ($('saveLyricsEditBtn')) {
+        $('saveLyricsEditBtn').addEventListener('click', () => {
+          const trk = currentTrackIdx >= 0 ? musicTracks[currentTrackIdx] : null;
+          if (!trk) return;
+          const txt = ($('lyricsEditTextarea').value || '').trim();
+          trk.lyrics = txt;
+          const k = getTrackLyricsKey(trk);
+          if (k) {
+            if (txt) savedLyricsMap[k] = txt;
+            else delete savedLyricsMap[k];
+            saveLyricsMap();
+          }
+          closeLyricsEdit();
+          loadCurrentTrackLyrics();
+          showToast('가사가 저장되었습니다.');
+        });
+      }
+
+
+      const PL_COLLAPSED_KEY = 'music_pl_collapsed_v1';
+      let isPlHeaderCollapsed = nativePrefGet(PL_COLLAPSED_KEY, '0') === '1';
+      function applyPlCollapseUI() {
+        if ($('libraryTabsBar')) $('libraryTabsBar').classList.toggle('hidden', isPlHeaderCollapsed);
+        if ($('musicSearchWrap')) $('musicSearchWrap').classList.toggle('hidden', isPlHeaderCollapsed);
+        if ($('togglePlHeaderBtn')) $('togglePlHeaderBtn').textContent = isPlHeaderCollapsed ? '▼' : '▲';
+      }
+      if ($('togglePlHeaderBtn')) {
+        $('togglePlHeaderBtn').addEventListener('click', () => {
+          isPlHeaderCollapsed = !isPlHeaderCollapsed;
+          nativePrefSet(PL_COLLAPSED_KEY, isPlHeaderCollapsed ? '1' : '0');
+          applyPlCollapseUI();
+        });
+      }
+      applyPlCollapseUI();
 
       applyMusicI18n();
       loadMusicFromDB();
