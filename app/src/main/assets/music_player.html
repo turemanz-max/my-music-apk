@@ -224,7 +224,7 @@
   </nav>
   </main>
   <!-- Rename Track Modal -->
-  <div id="renameTrackModal" class="fixed inset-0 z-40 hidden items-center justify-center bg-slate-900/50 backdrop-blur-sm p-4">
+  <div id="renameTrackModal" class="fixed inset-0 z-40 hidden items-start pt-14 sm:items-center sm:pt-4 justify-center bg-slate-900/50 backdrop-blur-sm p-4">
     <div class="bg-white rounded-2xl max-w-sm w-full shadow-xl border border-slate-200 overflow-hidden p-4 space-y-3">
       <div class="flex items-center justify-between">
         <h3 id="renameTrackTitle" class="text-sm font-bold text-slate-900">곡 이름 변경</h3>
@@ -368,7 +368,7 @@
   </div>
 
   <!-- Add to Custom Playlist Modal -->
-  <div id="customPlaylistModal" class="fixed inset-0 z-40 hidden items-center justify-center bg-slate-900/50 backdrop-blur-sm p-4">
+  <div id="customPlaylistModal" class="fixed inset-0 z-40 hidden items-start pt-14 sm:items-center sm:pt-4 justify-center bg-slate-900/50 backdrop-blur-sm p-4">
     <div class="bg-white rounded-2xl max-w-sm w-full shadow-xl border border-slate-200 overflow-hidden">
       <div class="px-4 py-3 border-b border-slate-100 flex items-center justify-between">
         <h3 id="customPlModalTitle" class="text-sm font-bold text-slate-900">플레이리스트에 담기</h3>
@@ -403,6 +403,31 @@
       <div class="px-4 py-3 border-t border-slate-100 bg-slate-50 flex items-center justify-end gap-2 shrink-0">
         <button id="cancelPlAddTracksBtn" type="button" class="px-3.5 py-2 rounded-xl text-xs font-semibold bg-slate-200 text-slate-700 hover:bg-slate-300">취소</button>
         <button id="savePlAddTracksBtn" type="button" class="px-4 py-2 rounded-xl text-xs font-bold bg-indigo-600 text-white hover:bg-indigo-700">담기 완료</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Create New Playlist Popup Modal (Positioned above keyboard) -->
+  <div id="newPlaylistPopupModal" class="fixed inset-0 z-40 hidden items-start pt-14 sm:items-center sm:pt-4 justify-center bg-slate-900/50 backdrop-blur-sm p-4">
+    <div class="bg-white rounded-2xl max-w-sm w-full shadow-xl border border-slate-200 overflow-hidden">
+      <div class="px-4 py-3 border-b border-slate-100 flex items-center justify-between">
+        <h3 class="text-sm font-bold text-slate-900">새 플레이리스트 만들기</h3>
+        <button id="closeNewPlPopupBtn" type="button" class="p-1 rounded-lg hover:bg-slate-100 text-slate-500">
+          <i data-lucide="x" class="w-4 h-4"></i>
+        </button>
+      </div>
+      <div class="p-4 space-y-3">
+        <input id="popupNewPlNameInput" type="text" placeholder="이름 입력 (비워두면 자동 이름)" class="w-full text-sm rounded-xl border border-slate-200 px-3 py-2.5 focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+        <div class="flex flex-wrap gap-1.5">
+          <button type="button" data-pop-pl="🚗 드라이브" class="pop-pl-preset px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-slate-100 text-slate-700 hover:bg-indigo-100">🚗 드라이브</button>
+          <button type="button" data-pop-pl="💼 출퇴근" class="pop-pl-preset px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-slate-100 text-slate-700 hover:bg-indigo-100">💼 출퇴근</button>
+          <button type="button" data-pop-pl="🏋️ 운동" class="pop-pl-preset px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-slate-100 text-slate-700 hover:bg-indigo-100">🏋️ 운동</button>
+          <button type="button" data-pop-pl="🌙 밤·힐링" class="pop-pl-preset px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-slate-100 text-slate-700 hover:bg-indigo-100">🌙 밤·힐링</button>
+        </div>
+      </div>
+      <div class="px-4 py-3 border-t border-slate-100 bg-slate-50 flex justify-end gap-2">
+        <button id="cancelNewPlPopupBtn" type="button" class="px-3.5 py-2 rounded-xl text-xs font-semibold bg-slate-200 text-slate-700 hover:bg-slate-300">취소</button>
+        <button id="confirmNewPlPopupBtn" type="button" class="px-4 py-2 rounded-xl text-xs font-bold bg-indigo-600 text-white hover:bg-indigo-700">만들기</button>
       </div>
     </div>
   </div>
@@ -1536,10 +1561,18 @@
           headerBackHtml = `<button type="button" id="libBackBtn" class="w-full px-4 py-2.5 bg-emerald-50/70 text-emerald-700 text-xs font-bold flex items-center gap-1.5 border-b border-emerald-100"><i data-lucide="arrow-left" class="w-3.5 h-3.5"></i><span>${selectedArtistFilter}</span></button>`;
           filtered = musicTracks.map((trk, i) => ({ trk, i })).filter(({ trk }) => (((trk.artist || '').trim() || t.unknownArtist) === selectedArtistFilter) && matchesQuery(trk));
         } else if (currentLibTab === 'playlists' && !selectedPlaylistId && !isMusicReorderMode && !isMusicDeleteMode) {
+          const newPlBtnTxt = currentLang === 'en' ? '+ New Playlist' : currentLang === 'ja' ? '+ 新しいプレイリスト' : '+ 새 플레이리스트 만들기';
           const createBar = `
-            <div class="px-4 py-3 bg-slate-50 border-b border-slate-100 flex gap-2">
-              <input id="inlineNewPlInput" type="text" placeholder="${t.newPlPh}" class="flex-1 text-xs rounded-xl border border-slate-200 bg-white px-3 py-2 focus:outline-none focus:ring-2 focus:ring-indigo-500" />
-              <button id="inlineCreatePlBtn" type="button" class="px-3 py-2 rounded-xl text-xs font-bold bg-indigo-600 text-white hover:bg-indigo-700 shrink-0">${t.makePl}</button>
+            <div class="px-3.5 py-2.5 bg-slate-50 border-b border-slate-100 space-y-2">
+              <button id="openNewPlModalBtn" type="button" class="w-full py-2 px-3 rounded-xl text-xs font-bold bg-indigo-600 text-white hover:bg-indigo-700 transition-colors flex items-center justify-center gap-1.5 shadow-sm">
+                <span>＋</span><span>${newPlBtnTxt}</span>
+              </button>
+              <div class="flex flex-wrap gap-1.5">
+                <button type="button" data-quick-pl="🚗 드라이브" class="quick-pl-chip px-2 py-1 rounded-lg text-[11px] font-semibold bg-white border border-slate-200 text-slate-700 hover:bg-indigo-50">🚗 드라이브</button>
+                <button type="button" data-quick-pl="🏋️ 운동" class="quick-pl-chip px-2 py-1 rounded-lg text-[11px] font-semibold bg-white border border-slate-200 text-slate-700 hover:bg-indigo-50">🏋️ 운동</button>
+                <button type="button" data-quick-pl="🌙 밤·힐링" class="quick-pl-chip px-2 py-1 rounded-lg text-[11px] font-semibold bg-white border border-slate-200 text-slate-700 hover:bg-indigo-50">🌙 밤·힐링</button>
+                <button type="button" data-quick-pl="⭐ 최애곡" class="quick-pl-chip px-2 py-1 rounded-lg text-[11px] font-semibold bg-white border border-slate-200 text-slate-700 hover:bg-indigo-50">⭐ 최애곡</button>
+              </div>
             </div>
           `;
           if (customPlaylists.length === 0) {
@@ -2006,13 +2039,22 @@
           renderPlaylist();
           return;
         }
-        if (e.target.closest('#inlineCreatePlBtn')) {
-          const inp = $('inlineNewPlInput');
-          const name = (inp ? inp.value : '').trim();
-          if (!name) return;
-          customPlaylists.unshift({ id: 'pl_' + Date.now(), name, trackIds: [] });
-          saveCustomPlaylists();
-          renderPlaylist();
+        if (e.target.closest('#openNewPlModalBtn')) {
+          if ($('popupNewPlNameInput')) $('popupNewPlNameInput').value = '';
+          $('newPlaylistPopupModal').classList.remove('hidden');
+          $('newPlaylistPopupModal').classList.add('flex');
+          setTimeout(() => { if ($('popupNewPlNameInput')) $('popupNewPlNameInput').focus(); }, 80);
+          return;
+        }
+        const quickPlBtn = e.target.closest('.quick-pl-chip');
+        if (quickPlBtn) {
+          const name = quickPlBtn.getAttribute('data-quick-pl');
+          if (name) {
+            customPlaylists.unshift({ id: 'pl_' + Date.now(), name, trackIds: [] });
+            saveCustomPlaylists();
+            renderPlaylist();
+            showToast(`'${name}' 플레이리스트가 생성되었습니다.`);
+          }
           return;
         }
         const openPlBtn = e.target.closest('.open-custom-pl-btn');
@@ -2410,11 +2452,40 @@
           }
         });
       }
+      function closeNewPlPopup() {
+        if ($('newPlaylistPopupModal')) {
+          $('newPlaylistPopupModal').classList.add('hidden');
+          $('newPlaylistPopupModal').classList.remove('flex');
+        }
+      }
+      if ($('closeNewPlPopupBtn')) $('closeNewPlPopupBtn').addEventListener('click', closeNewPlPopup);
+      if ($('cancelNewPlPopupBtn')) $('cancelNewPlPopupBtn').addEventListener('click', closeNewPlPopup);
+      if ($('newPlaylistPopupModal')) {
+        $('newPlaylistPopupModal').addEventListener('click', (e) => {
+          if (e.target === $('newPlaylistPopupModal')) closeNewPlPopup();
+        });
+        $('newPlaylistPopupModal').addEventListener('click', (e) => {
+          const p = e.target.closest('.pop-pl-preset');
+          if (p && $('popupNewPlNameInput')) {
+            $('popupNewPlNameInput').value = p.getAttribute('data-pop-pl') || '';
+          }
+        });
+      }
+      if ($('confirmNewPlPopupBtn')) {
+        $('confirmNewPlPopupBtn').addEventListener('click', () => {
+          const raw = ($('popupNewPlNameInput') ? $('popupNewPlNameInput').value : '').trim();
+          const name = raw || `내 플레이리스트 ${customPlaylists.length + 1}`;
+          customPlaylists.unshift({ id: 'pl_' + Date.now(), name, trackIds: [] });
+          saveCustomPlaylists();
+          closeNewPlPopup();
+          renderPlaylist();
+          showToast(`'${name}' 플레이리스트가 생성되었습니다.`);
+        });
+      }
       if ($('createCustomPlBtn')) {
         $('createCustomPlBtn').addEventListener('click', () => {
           const inp = $('newCustomPlNameInput');
-          const name = (inp ? inp.value : '').trim();
-          if (!name) return;
+          const name = (inp ? inp.value : '').trim() || `내 플레이리스트 ${customPlaylists.length + 1}`;
           const newPl = { id: 'pl_' + Date.now(), name, trackIds: pendingAddTrackId ? [pendingAddTrackId] : [] };
           customPlaylists.unshift(newPl);
           if (inp) inp.value = '';
