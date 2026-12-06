@@ -18,6 +18,10 @@ import android.media.AudioFocusRequest
 import android.media.AudioManager
 import android.media.MediaPlayer
 import android.media.audiofx.Equalizer
+import android.media.audiofx.Visualizer
+import kotlin.math.hypot
+import kotlin.math.ln
+import kotlin.math.pow
 import android.net.Uri
 import android.os.Binder
 import android.os.Build
@@ -63,6 +67,8 @@ class MusicPlaybackService : Service() {
     private val binder = LocalBinder()
     private var mediaPlayer: MediaPlayer? = null
     private var equalizer: Equalizer? = null
+    private var audioVisualizer: Visualizer? = null
+    @Volatile private var latestSpectrum = IntArray(32)
     private lateinit var mediaSession: MediaSessionCompat
     private lateinit var audioManager: AudioManager
     private var focusRequest: AudioFocusRequest? = null
@@ -174,6 +180,66 @@ class MusicPlaybackService : Service() {
             }
         }
         return START_STICKY
+    }
+
+
+    fun getSpectrumCsv(): String {
+        if (!isPlayingState) return ""
+        return latestSpectrum.joinToString(",")
+    }
+
+    fun ensureVisualizer() {
+        val mp = mediaPlayer ?: return
+        if (audioVisualizer == null) {
+            setupVisualizer(mp.audioSessionId)
+        } else {
+            try { audioVisualizer?.enabled = true } catch (_: Exception) {}
+        }
+    }
+
+    private fun setupVisualizer(sessionId: Int) {
+        try {
+            audioVisualizer?.enabled = false
+            audioVisualizer?.release()
+        } catch (_: Exception) {}
+        audioVisualizer = null
+        try {
+            val range = Visualizer.getCaptureSizeRange()
+            val capSize = range[1].coerceAtMost(256).coerceAtLeast(range[0])
+            val viz = Visualizer(sessionId).apply {
+                captureSize = capSize
+                setDataCaptureListener(object : Visualizer.OnDataCaptureListener {
+                    override fun onWaveFormDataCapture(v: Visualizer?, waveform: ByteArray?, samplingRate: Int) {}
+                    override fun onFftDataCapture(v: Visualizer?, fft: ByteArray?, samplingRate: Int) {
+                        if (fft == null || fft.size < 4 || !isPlayingState) return
+                        val numBins = fft.size / 2
+                        val bands = 32
+                        val out = IntArray(bands)
+                        for (b in 0 until bands) {
+                            val t0 = b.toDouble() / bands
+                            val t1 = (b + 1).toDouble() / bands
+                            val i0 = (1.0 * (numBins - 1).toDouble().pow(t0)).toInt().coerceIn(1, numBins - 1)
+                            val i1 = (1.0 * (numBins - 1).toDouble().pow(t1)).toInt().coerceIn(i0, numBins - 1)
+                            var maxMag = 0.0
+                            for (k in i0..i1) {
+                                val rfk = fft[2 * k].toDouble()
+                                val ifk = if (2 * k + 1 < fft.size) fft[2 * k + 1].toDouble() else 0.0
+                                val mag = hypot(rfk, ifk)
+                                if (mag > maxMag) maxMag = mag
+                            }
+                            val trebleBoost = 1.0 + (b / 31.0) * 1.4
+                            val scaled = (ln(1.0 + maxMag * trebleBoost) / ln(1.0 + 180.0)) * 100.0
+                            out[b] = scaled.toInt().coerceIn(0, 100)
+                        }
+                        latestSpectrum = out
+                    }
+                }, Visualizer.getMaxCaptureRate() / 2, false, true)
+                enabled = true
+            }
+            audioVisualizer = viz
+        } catch (_: Exception) {
+            audioVisualizer = null
+        }
     }
 
     private fun syncWidgetState() {
@@ -295,6 +361,8 @@ class MusicPlaybackService : Service() {
         getSharedPreferences("shift_music_prefs", Context.MODE_PRIVATE)
             .edit().putInt("last_track_idx", currentIndex.coerceAtLeast(0)).apply()
         try {
+            try { audioVisualizer?.enabled = false; audioVisualizer?.release() } catch (_: Exception) {}
+            audioVisualizer = null
             equalizer?.release()
             equalizer = null
             mediaPlayer?.release()
@@ -312,6 +380,7 @@ class MusicPlaybackService : Service() {
                 start()
             }
             setupEqualizer(mediaPlayer!!.audioSessionId)
+            setupVisualizer(mediaPlayer!!.audioSessionId)
             isPlayingState = true
             mediaSession.isActive = true
             updateMediaSession(PlaybackStateCompat.STATE_PLAYING, title)
@@ -336,6 +405,7 @@ class MusicPlaybackService : Service() {
         if (mp != null) {
             if (!requestAudioFocus()) return
             mp.start()
+            ensureVisualizer()
             isPlayingState = true
             mediaSession.isActive = true
             updateMediaSession(PlaybackStateCompat.STATE_PLAYING, currentTitleText)
@@ -544,6 +614,8 @@ class MusicPlaybackService : Service() {
 
     override fun onDestroy() {
         try { unregisterReceiver(becomingNoisyReceiver) } catch (_: Exception) {}
+        try { audioVisualizer?.enabled = false; audioVisualizer?.release() } catch (_: Exception) {}
+        audioVisualizer = null
         equalizer?.release()
         mediaPlayer?.release()
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {

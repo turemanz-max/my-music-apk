@@ -307,12 +307,18 @@ class MainActivity : AppCompatActivity() {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
             reqs.add(Manifest.permission.BLUETOOTH_CONNECT)
         }
+        reqs.add(Manifest.permission.RECORD_AUDIO)
         val missing = reqs.filter {
             ContextCompat.checkSelfPermission(this, it) != PackageManager.PERMISSION_GRANTED
         }
         if (missing.isNotEmpty()) {
             ActivityCompat.requestPermissions(this, missing.toTypedArray(), 100)
         }
+    }
+
+    override fun onRequestPermissionsResult(requestCode: Int, permissions: Array<out String>, grantResults: IntArray) {
+        super.onRequestPermissionsResult(requestCode, permissions, grantResults)
+        musicService?.ensureVisualizer()
     }
 
     override fun onDestroy() {
