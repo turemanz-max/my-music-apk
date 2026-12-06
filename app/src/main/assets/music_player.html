@@ -1374,7 +1374,14 @@
           } else {
             musicTracks.sort((a, b) => (a.addedAt || 0) - (b.addedAt || 0) || (a.name || '').localeCompare(b.name || ''));
           }
-          if (playingId) currentTrackIdx = musicTracks.findIndex((t) => t.id === playingId);
+          if (playingId) {
+            currentTrackIdx = musicTracks.findIndex((t) => t.id === playingId);
+            if (currentTrackIdx >= 0 && $('musicNowMeta')) {
+              const curTrk = musicTracks[currentTrackIdx];
+              const sz = curTrk && curTrk.size ? ' · ' + (curTrk.size / (1024 * 1024)).toFixed(1) + ' MB' : '';
+              $('musicNowMeta').textContent = `${currentTrackIdx + 1} / ${musicTracks.length}${sz}`;
+            }
+          }
           saveMusicOrder();
           syncPlaylistToAndroid();
           applySortBtnUI();
