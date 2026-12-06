@@ -108,6 +108,10 @@ class MusicPlaybackService : Service() {
         private set
     var eqPresetIndex: Int = 0
         private set
+    var shuffleEnabled: Boolean = false
+        private set
+    var repeatMode: String = "all"
+        private set
     var onStateChanged: (() -> Unit)? = null
 
     private val mediaCallback = object : MediaSessionCompat.Callback() {
@@ -123,6 +127,9 @@ class MusicPlaybackService : Service() {
         super.onCreate()
         createNotificationChannel()
         audioManager = getSystemService(Context.AUDIO_SERVICE) as AudioManager
+        val sp = getSharedPreferences("shift_music_prefs", Context.MODE_PRIVATE)
+        shuffleEnabled = sp.getBoolean("shuffle_enabled", false)
+        repeatMode = sp.getString("repeat_mode", "all") ?: "all"
 
         mediaSession = MediaSessionCompat(this, "ShiftMusicSession").apply {
             setCallback(mediaCallback, android.os.Handler(Looper.getMainLooper()))
@@ -375,7 +382,7 @@ class MusicPlaybackService : Service() {
                         .build()
                 )
                 setDataSource(applicationContext, Uri.parse(uriStr))
-                setOnCompletionListener { nextTrack() }
+                setOnCompletionListener { onTrackCompleted() }
                 prepare()
                 start()
             }
@@ -438,15 +445,68 @@ class MusicPlaybackService : Service() {
         onStateChanged?.invoke()
     }
 
+    fun setPlayMode(shuffle: Boolean, repeat: String) {
+        shuffleEnabled = shuffle
+        repeatMode = if (repeat == "one" || repeat == "none" || repeat == "all") repeat else "all"
+        getSharedPreferences("shift_music_prefs", Context.MODE_PRIVATE).edit()
+            .putBoolean("shuffle_enabled", shuffleEnabled)
+            .putString("repeat_mode", repeatMode)
+            .apply()
+    }
+
+    private fun pickRandomIndex(): Int {
+        if (tracks.size <= 1) return 0
+        var r = (0 until tracks.size).random()
+        if (r == currentIndex) r = (currentIndex + 1) % tracks.size
+        return r
+    }
+
+    private fun onTrackCompleted() {
+        if (tracks.isEmpty()) return
+        when (repeatMode) {
+            "one" -> {
+                try {
+                    mediaPlayer?.let {
+                        it.seekTo(0)
+                        it.start()
+                        isPlayingState = true
+                        updateMediaSession(PlaybackStateCompat.STATE_PLAYING, currentTitleText)
+                        syncWidgetState()
+                        onStateChanged?.invoke()
+                        return
+                    }
+                } catch (_: Exception) {}
+                playAt(currentIndex.coerceIn(0, tracks.size - 1))
+            }
+            "none" -> {
+                if (shuffleEnabled && tracks.size > 1) {
+                    playAt(pickRandomIndex())
+                } else if (currentIndex + 1 < tracks.size) {
+                    playAt(currentIndex + 1)
+                } else {
+                    pauseTrack()
+                    seekToMs(0)
+                }
+            }
+            else -> {
+                if (shuffleEnabled && tracks.size > 1) {
+                    playAt(pickRandomIndex())
+                } else {
+                    playAt((currentIndex + 1) % tracks.size)
+                }
+            }
+        }
+    }
+
     fun nextTrack() {
         if (tracks.isEmpty()) return
-        val next = (currentIndex + 1) % tracks.size
+        val next = if (shuffleEnabled && tracks.size > 1) pickRandomIndex() else (currentIndex + 1) % tracks.size
         playAt(next)
     }
 
     fun prevTrack() {
         if (tracks.isEmpty()) return
-        val prev = if (currentIndex - 1 < 0) tracks.size - 1 else currentIndex - 1
+        val prev = if (shuffleEnabled && tracks.size > 1) pickRandomIndex() else if (currentIndex - 1 < 0) tracks.size - 1 else currentIndex - 1
         playAt(prev)
     }
 
