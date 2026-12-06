@@ -7,7 +7,12 @@ import android.app.PendingIntent
 import android.app.Service
 import android.content.ContentUris
 import android.content.Context
+import android.bluetooth.BluetoothA2dp
+import android.bluetooth.BluetoothDevice
+import android.bluetooth.BluetoothProfile
+import android.content.BroadcastReceiver
 import android.content.Intent
+import android.content.IntentFilter
 import android.media.AudioAttributes
 import android.media.AudioFocusRequest
 import android.media.AudioManager
@@ -44,6 +49,7 @@ class MusicPlaybackService : Service() {
         const val CHANNEL_ID = "shift_music_channel"
         const val NOTIF_ID = 2001
         const val ACTION_BT_AUTO_PLAY = "com.example.shiftwidget.ACTION_BT_AUTO_PLAY"
+        const val ACTION_BT_DISCONNECTED = "com.example.shiftwidget.ACTION_BT_DISCONNECTED"
         const val ACTION_PLAY_PAUSE = "com.example.shiftwidget.ACTION_PLAY_PAUSE"
         const val ACTION_NEXT = "com.example.shiftwidget.ACTION_NEXT"
         const val ACTION_PREV = "com.example.shiftwidget.ACTION_PREV"
@@ -65,6 +71,24 @@ class MusicPlaybackService : Service() {
         if (change == AudioManager.AUDIOFOCUS_LOSS) {
             hasAudioFocus = false
             pauseTrack()
+        }
+    }
+
+    private val becomingNoisyReceiver = object : BroadcastReceiver() {
+        override fun onReceive(context: Context?, intent: Intent?) {
+            val act = intent?.action ?: return
+            val shouldPause = when (act) {
+                AudioManager.ACTION_AUDIO_BECOMING_NOISY -> true
+                BluetoothDevice.ACTION_ACL_DISCONNECTED -> true
+                BluetoothA2dp.ACTION_CONNECTION_STATE_CHANGED -> {
+                    val st = intent.getIntExtra(BluetoothProfile.EXTRA_STATE, -1)
+                    st == BluetoothProfile.STATE_DISCONNECTED || st == BluetoothProfile.STATE_DISCONNECTING
+                }
+                else -> false
+            }
+            if (shouldPause && isPlayingState) {
+                pauseTrack()
+            }
         }
     }
 
@@ -98,6 +122,17 @@ class MusicPlaybackService : Service() {
             setCallback(mediaCallback, android.os.Handler(Looper.getMainLooper()))
             isActive = true
         }
+        val noisyFilter = IntentFilter().apply {
+            addAction(AudioManager.ACTION_AUDIO_BECOMING_NOISY)
+            addAction(BluetoothA2dp.ACTION_CONNECTION_STATE_CHANGED)
+            addAction(BluetoothDevice.ACTION_ACL_DISCONNECTED)
+        }
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            registerReceiver(becomingNoisyReceiver, noisyFilter, Context.RECEIVER_EXPORTED)
+        } else {
+            @Suppress("DEPRECATION")
+            registerReceiver(becomingNoisyReceiver, noisyFilter)
+        }
         loadSyncedOrScan()
         updateMediaSession(PlaybackStateCompat.STATE_PAUSED)
     }
@@ -113,6 +148,9 @@ class MusicPlaybackService : Service() {
                     startForeground(NOTIF_ID, buildNotification())
                     resumeOrStartFirst()
                 }
+            }
+            ACTION_BT_DISCONNECTED -> {
+                if (isPlayingState) pauseTrack()
             }
             ACTION_PLAY_PAUSE -> {
                 if (isPlayingState) pauseTrack() else resumeOrStartFirst()
@@ -505,6 +543,7 @@ class MusicPlaybackService : Service() {
     }
 
     override fun onDestroy() {
+        try { unregisterReceiver(becomingNoisyReceiver) } catch (_: Exception) {}
         equalizer?.release()
         mediaPlayer?.release()
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
