@@ -6,6 +6,7 @@ import android.content.ComponentName
 import android.content.ContentUris
 import android.content.Context
 import android.content.Intent
+import android.content.pm.ActivityInfo
 import android.content.ServiceConnection
 import android.content.pm.PackageManager
 import android.net.Uri
@@ -234,6 +235,17 @@ class MainActivity : AppCompatActivity() {
         @JavascriptInterface
         fun setNativeEq(csv: String) {
             musicService?.applyCustomEqCsv(csv)
+        }
+
+        @JavascriptInterface
+        fun setScreenOrientation(mode: String) {
+            runOnUiThread {
+                requestedOrientation = when (mode) {
+                    "landscape" -> ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE
+                    "portrait" -> ActivityInfo.SCREEN_ORIENTATION_PORTRAIT
+                    else -> ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED
+                }
+            }
         }
 
         @JavascriptInterface

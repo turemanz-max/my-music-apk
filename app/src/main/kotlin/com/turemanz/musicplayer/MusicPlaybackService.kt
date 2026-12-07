@@ -17,6 +17,7 @@ import android.media.AudioAttributes
 import android.media.AudioFocusRequest
 import android.media.AudioManager
 import android.media.MediaPlayer
+import android.media.audiofx.DynamicsProcessing
 import android.media.audiofx.Equalizer
 import android.media.audiofx.Visualizer
 import kotlin.math.hypot
@@ -67,6 +68,9 @@ class MusicPlaybackService : Service() {
     private val binder = LocalBinder()
     private var mediaPlayer: MediaPlayer? = null
     private var equalizer: Equalizer? = null
+    private var dynamicsProcessing: DynamicsProcessing? = null
+    private var lastEqGains: List<Float> = List(15) { 0f }
+    private val eq15Cutoffs = floatArrayOf(32f, 50f, 80f, 125f, 200f, 315f, 500f, 800f, 1250f, 2000f, 3150f, 5000f, 8000f, 12500f, 20000f)
     private var audioVisualizer: Visualizer? = null
     @Volatile private var latestSpectrum = IntArray(32)
     private lateinit var mediaSession: MediaSessionCompat
@@ -380,7 +384,11 @@ class MusicPlaybackService : Service() {
             try { audioVisualizer?.enabled = false; audioVisualizer?.release() } catch (_: Exception) {}
             audioVisualizer = null
             equalizer?.release()
+        try { dynamicsProcessing?.release() } catch (_: Exception) {}
+        dynamicsProcessing = null
             equalizer = null
+            try { dynamicsProcessing?.release() } catch (_: Exception) {}
+            dynamicsProcessing = null
             mediaPlayer?.release()
             mediaPlayer = MediaPlayer().apply {
                 setWakeMode(applicationContext, PowerManager.PARTIAL_WAKE_LOCK)
@@ -538,17 +546,31 @@ class MusicPlaybackService : Service() {
     }
 
     fun applyCustomEqCsv(csv: String) {
-        val eq = equalizer ?: return
         try {
             val vals = csv.split(",").mapNotNull { it.trim().toFloatOrNull() }
             if (vals.isEmpty()) return
+            lastEqGains = List(15) { i ->
+                val mapped = (i * vals.size) / 15
+                vals.getOrElse(if (vals.size == 15) i else mapped) { 0f }.coerceIn(-12f, 12f)
+            }
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
+                val dp = dynamicsProcessing
+                if (dp != null) {
+                    for (b in 0 until 15) {
+                        val band = DynamicsProcessing.EqBand(true, eq15Cutoffs[b], lastEqGains[b])
+                        dp.setPostEqBandAllChannelsTo(b, band)
+                    }
+                    return
+                }
+            }
+            val eq = equalizer ?: return
             val bands = eq.numberOfBands.toInt()
             val range = eq.bandLevelRange
             val min = range[0].toInt()
             val max = range[1].toInt()
             for (b in 0 until bands) {
-                val mappedIdx = (b * vals.size) / bands
-                val db = vals.getOrElse(mappedIdx) { 0f }.coerceIn(-12f, 12f)
+                val mappedIdx = (b * lastEqGains.size) / bands
+                val db = lastEqGains.getOrElse(mappedIdx) { 0f }.coerceIn(-12f, 12f)
                 val lvl = ((db / 12f) * max).toInt().coerceIn(min, max).toShort()
                 eq.setBandLevel(b.toShort(), lvl)
             }
@@ -557,28 +579,51 @@ class MusicPlaybackService : Service() {
 
     fun applyEqPreset(presetIdx: Int) {
         eqPresetIndex = presetIdx
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P && dynamicsProcessing != null) {
+            applyCustomEqCsv(lastEqGains.joinToString(","))
+            return
+        }
         val eq = equalizer ?: return
         try {
             val bands = eq.numberOfBands.toInt()
             val range = eq.bandLevelRange
             val min = range[0].toInt()
             val max = range[1].toInt()
-            val ratios = when (presetIdx) {
-                1 -> listOf(0.85f, 0.55f, 0.0f, 0.15f, 0.25f)
-                2 -> listOf(-0.2f, 0.1f, 0.65f, 0.5f, 0.15f)
-                3 -> listOf(0.6f, 0.2f, -0.2f, 0.5f, 0.7f)
-                4 -> listOf(0.4f, 0.2f, 0.1f, 0.3f, 0.45f)
-                else -> listOf(0f, 0f, 0f, 0f, 0f)
-            }
             for (b in 0 until bands) {
-                val r = ratios.getOrElse(b) { 0f }
-                val lvl = (r * max).toInt().coerceIn(min, max).toShort()
+                val mappedIdx = (b * lastEqGains.size) / bands
+                val db = lastEqGains.getOrElse(mappedIdx) { 0f }.coerceIn(-12f, 12f)
+                val lvl = ((db / 12f) * max).toInt().coerceIn(min, max).toShort()
                 eq.setBandLevel(b.toShort(), lvl)
             }
         } catch (_: Exception) {}
     }
 
     private fun setupEqualizer(sessionId: Int) {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
+            try {
+                val cfg = DynamicsProcessing.Config.Builder(
+                    DynamicsProcessing.VARIANT_FAVOR_FREQUENCY_RESOLUTION,
+                    1,
+                    false, 0,
+                    false, 0,
+                    true, 15,
+                    true
+                ).build()
+                val postEq = DynamicsProcessing.Eq(true, true, 15)
+                for (b in 0 until 15) {
+                    postEq.setBand(b, DynamicsProcessing.EqBand(true, eq15Cutoffs[b], lastEqGains.getOrElse(b) { 0f }))
+                }
+                cfg.setPostEqAllChannelsTo(postEq)
+                cfg.setLimiterAllChannelsTo(
+                    DynamicsProcessing.Limiter(true, true, 0, 1f, 60f, 4f, -0.5f, 0f)
+                )
+                dynamicsProcessing = DynamicsProcessing(0, sessionId, cfg).apply { enabled = true }
+                return
+            } catch (_: Exception) {
+                try { dynamicsProcessing?.release() } catch (_: Exception) {}
+                dynamicsProcessing = null
+            }
+        }
         try {
             equalizer = Equalizer(0, sessionId).apply { enabled = true }
             applyEqPreset(eqPresetIndex)
