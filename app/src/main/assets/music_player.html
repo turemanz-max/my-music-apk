@@ -44,6 +44,29 @@
     html.dark .hover\:bg-slate-50:hover { background-color: #1e293b !important; }
     html.dark .border-indigo-200, html.dark .border-indigo-100 { border-color: rgba(99, 102, 241, 0.4) !important; }
     html.dark .text-indigo-900, html.dark .text-indigo-800, html.dark .text-indigo-700, html.dark .text-indigo-600 { color: #a5b4fc !important; }
+
+    /* Light Skin Contrast Rules (v55) */
+    #expandedPlayerModal.exp-skin-light { color: #0f172a; }
+    #expandedPlayerModal.exp-skin-light #expTrackTitle { color: #0f172a; }
+    #expandedPlayerModal.exp-skin-light #expTrackArtist,
+    #expandedPlayerModal.exp-skin-light #expLyricNextLine { color: #475569; }
+    #expandedPlayerModal.exp-skin-light #expLyricCurLine { color: #4338ca; }
+    #expandedPlayerModal.exp-skin-light #expTwoLineLyricBox { background: rgba(255,255,255,0.75); border-color: rgba(15,23,42,0.14); box-shadow: 0 4px 16px rgba(15,23,42,0.08); }
+    #expandedPlayerModal.exp-skin-light #expPrevBtn,
+    #expandedPlayerModal.exp-skin-light #expNextBtn,
+    #expandedPlayerModal.exp-skin-light #expShuffleBtn { color: #1e293b; }
+    #expandedPlayerModal.exp-skin-light #expRepeatBtn,
+    #expandedPlayerModal.exp-skin-light #expEqBtn,
+    #expandedPlayerModal.exp-skin-light #expFavBtn,
+    #expandedPlayerModal.exp-skin-light #closeExpandedPlayerBtn,
+    #expandedPlayerModal.exp-skin-light #expSkinBtn,
+    #expandedPlayerModal.exp-skin-light #expQuickListBtn { background: rgba(15,23,42,0.10); color: #1e293b; }
+    #expandedPlayerModal.exp-skin-light #expArcTimeRow { color: #334155; }
+    #expandedPlayerModal.exp-skin-light #expHeaderLabel { color: #334155; }
+    #expandedPlayerModal.exp-skin-light #expTabLyricsBtn { color: #475569; }
+    #expandedPlayerModal.exp-skin-light #expTabVisualBtn { color: #4338ca; border-color: #4338ca; }
+    #expandedPlayerModal.exp-skin-light #lyricsDisplayBox,
+    #expandedPlayerModal.exp-skin-light #expQuickListBox { background: rgba(255,255,255,0.78); border-color: rgba(15,23,42,0.14); color: #0f172a; }
   </style>
 </head>
 <body class="h-dvh flex flex-col overflow-hidden bg-slate-50 text-slate-900 antialiased">
@@ -56,6 +79,9 @@
         <div id="nowPlayingCard" class="shrink-0 bg-gradient-to-br from-slate-900 via-indigo-950 to-slate-900 text-white rounded-2xl p-3 shadow-lg space-y-2">
           <div id="nowPlayingHeaderTap" class="flex items-center justify-between gap-2.5 cursor-pointer group" title="눌러서 확대 플레이어 열기">
             <div class="flex items-center gap-2.5 min-w-0 flex-1">
+              <button id="openEqModalBtn" type="button" class="w-9 h-9 rounded-full bg-white/10 hover:bg-white/20 flex items-center justify-center text-slate-200 shrink-0" aria-label="이퀄라이저" title="이퀄라이저">
+                <i data-lucide="sliders-horizontal" class="w-4 h-4"></i>
+              </button>
               <div class="w-9 h-9 rounded-xl bg-indigo-500/30 border border-indigo-400/30 flex items-center justify-center shrink-0">
                 <i data-lucide="disc-3" id="musicDiscIcon" class="w-5 h-5 text-indigo-300"></i>
               </div>
@@ -192,36 +218,25 @@
 
   <!-- Fixed Bottom Control Bar (Slim & Lifted for Future Banner Space) -->
   <nav id="bottomControlBar" class="fixed bottom-[54px] inset-x-2 sm:inset-x-auto sm:left-1/2 sm:-translate-x-1/2 sm:w-full sm:max-w-4xl z-30 bg-white/95 backdrop-blur border border-slate-200 rounded-2xl shadow-lg">
-    <div class="px-2 py-1 flex items-center justify-between gap-1">
-      <div class="flex items-center gap-1 shrink-0">
-        <button id="langCycleBtn" type="button" class="whitespace-nowrap inline-flex items-center gap-1 px-2 py-1 rounded-lg text-[11px] font-bold bg-slate-100 text-slate-700 hover:bg-slate-200 transition-colors" aria-label="Language">
-          🌐 <span id="langCycleLabel">한</span>
-        </button>
-        <button id="themeToggleBtn" type="button" class="whitespace-nowrap inline-flex items-center justify-center p-1 rounded-lg text-xs font-semibold bg-slate-100 text-slate-700 hover:bg-slate-200 transition-colors" aria-label="다크모드 전환">
-          <i data-lucide="moon" class="w-3.5 h-3.5"></i>
-        </button>
-      </div>
-
-      <button id="bottomYoutubeBtn" type="button" class="inline-flex whitespace-nowrap items-center gap-1 px-2.5 py-1 rounded-lg text-[11px] font-bold bg-rose-50 text-rose-600 border border-rose-200 hover:bg-rose-100 transition-colors">
+    <div class="px-3 py-1.5 flex items-center justify-around gap-3">
+      <button id="langCycleBtn" type="button" class="whitespace-nowrap inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-[11px] font-bold bg-slate-100 text-slate-700 hover:bg-slate-200 transition-colors" aria-label="Language">
+        🌐 <span id="langCycleLabel">한</span>
+      </button>
+      <button id="themeToggleBtn" type="button" class="whitespace-nowrap inline-flex items-center justify-center px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-slate-100 text-slate-700 hover:bg-slate-200 transition-colors" aria-label="다크모드 전환">
+        <i data-lucide="moon" class="w-3.5 h-3.5"></i>
+      </button>
+      <button id="bottomYoutubeBtn" type="button" class="inline-flex whitespace-nowrap items-center gap-1 px-3 py-1.5 rounded-lg text-[11px] font-bold bg-rose-50 text-rose-600 border border-rose-200 hover:bg-rose-100 transition-colors">
         <i data-lucide="youtube" class="w-3.5 h-3.5"></i>
         <span id="bottomYtBtnTxt">유튜브</span>
       </button>
-
-      <button id="openEqModalBtn" type="button" class="inline-flex whitespace-nowrap items-center gap-1 px-2.5 py-1 rounded-lg text-[11px] font-bold bg-indigo-600 hover:bg-indigo-700 text-white transition-colors shadow-sm">
-        <i data-lucide="sliders" class="w-3.5 h-3.5"></i>
-        <span id="eqHeaderBtnTxt">이퀄라이저</span>
+      <button id="addMusicFilesBtn" type="button" class="inline-flex shrink-0 whitespace-nowrap items-center gap-1 px-2.5 py-1.5 rounded-lg text-[11px] font-bold bg-emerald-600 hover:bg-emerald-700 text-white transition-colors shadow-sm">
+        <i data-lucide="folder-plus" class="w-3.5 h-3.5"></i>
+        <span id="addMusicBtnTxt">추가</span>
       </button>
-
-      <div class="flex items-center gap-1 shrink-0">
-        <button id="addMusicFilesBtn" type="button" class="inline-flex shrink-0 whitespace-nowrap items-center gap-1 px-2 py-1 rounded-lg text-[11px] font-bold bg-emerald-600 hover:bg-emerald-700 text-white transition-colors shadow-sm">
-          <i data-lucide="folder-plus" class="w-3.5 h-3.5"></i>
-          <span id="addMusicBtnTxt">추가</span>
-        </button>
-        <button id="musicDeleteModeBtn" type="button" class="inline-flex shrink-0 whitespace-nowrap items-center gap-1 px-2 py-1 rounded-lg text-[11px] font-semibold bg-rose-50 text-rose-600 border border-rose-200 hover:bg-rose-100 transition-colors">
-          <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
-          <span id="musicDeleteModeBtnTxt">삭제</span>
-        </button>
-      </div>
+      <button id="musicDeleteModeBtn" type="button" class="inline-flex shrink-0 whitespace-nowrap items-center gap-1 px-2.5 py-1.5 rounded-lg text-[11px] font-semibold bg-rose-50 text-rose-600 border border-rose-200 hover:bg-rose-100 transition-colors">
+        <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+        <span id="musicDeleteModeBtnTxt">삭제</span>
+      </button>
     </div>
   </nav>
   </main>
@@ -265,18 +280,18 @@
   </div>
 
   <!-- Pro 10-Band Equalizer Modal -->
-  <div id="eqModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-950/70 backdrop-blur-sm p-3 sm:p-4">
-    <div class="bg-gradient-to-b from-slate-900 via-slate-950 to-indigo-950 text-white rounded-3xl max-w-lg w-full shadow-2xl border border-indigo-500/30 overflow-hidden">
-      <div class="px-4 py-3.5 border-b border-white/10 flex items-center justify-between">
+  <div id="eqModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-950/75 backdrop-blur-sm p-1.5 sm:p-4">
+    <div class="bg-gradient-to-b from-slate-900 via-slate-950 to-indigo-950 text-white rounded-2xl sm:rounded-3xl max-w-4xl w-full max-h-[95vh] flex flex-col shadow-2xl border border-indigo-500/30 overflow-hidden">
+      <div class="px-4 py-2 border-b border-white/10 flex items-center justify-between shrink-0">
         <h3 class="text-sm sm:text-base font-extrabold text-white flex items-center gap-2">
           <span class="w-7 h-7 rounded-lg bg-indigo-500/30 border border-indigo-400/40 flex items-center justify-center"><i data-lucide="sliders" class="w-4 h-4 text-cyan-300"></i></span>
-          <span id="eqModalTitleTxt">10밴드 프로 이퀄라이저 (EQ)</span>
+          <span id="eqModalTitleTxt">15밴드 프로 이퀄라이저 (EQ)</span>
         </h3>
         <button id="closeEqModalBtn" type="button" class="p-1.5 rounded-lg hover:bg-white/10 text-slate-300">
           <i data-lucide="x" class="w-5 h-5"></i>
         </button>
       </div>
-      <div class="p-4 space-y-3.5">
+      <div class="p-2.5 sm:p-3 space-y-2 flex-1 flex flex-col justify-between overflow-y-auto">
         <div id="eqPresetGroup" class="flex flex-wrap gap-1.5">
           <button type="button" data-eq="flat" class="eq-preset-btn px-2.5 py-1 rounded-full text-[11px] font-bold border transition-all">기본</button>
           <button type="button" data-eq="deepbass" class="eq-preset-btn px-2.5 py-1 rounded-full text-[11px] font-bold border transition-all">초저음</button>
@@ -290,79 +305,114 @@
         </div>
 
         <div class="rounded-2xl bg-slate-950/90 p-2 border border-cyan-500/20 shadow-inner">
-          <canvas id="eqVisualizerCanvas" class="w-full h-20 block"></canvas>
+          <canvas id="eqVisualizerCanvas" class="w-full h-14 block"></canvas>
         </div>
 
-        <div id="eqSlidersGrid" class="grid grid-cols-10 gap-1 text-center pt-1">
-          <div class="flex flex-col items-center gap-1.5 bg-white/5 rounded-xl py-2 px-0.5 border border-white/5">
-            <span id="eqVal0" class="text-[9px] font-extrabold text-cyan-300 tabular-nums leading-none">0</span>
-            <div class="h-24 flex items-center justify-center">
-              <input type="range" data-band="0" min="-12" max="12" step="1" value="0" style="writing-mode: vertical-lr; direction: rtl; width: 18px; height: 92px;" class="eq-band-slider accent-cyan-400 cursor-pointer" />
+        <div id="eqSlidersGrid" class="flex items-stretch justify-between gap-1 overflow-x-auto pb-0.5 text-center pt-0.5">
+          <div class="flex-1 min-w-[34px] flex flex-col items-center gap-1 bg-white/5 rounded-xl py-1.5 px-0.5 border border-white/5">
+            <span id="eqVal0" class="text-[10px] font-extrabold text-cyan-300 tabular-nums leading-none">0</span>
+            <div class="h-32 sm:h-36 flex items-center justify-center">
+              <input type="range" data-band="0" min="-12" max="12" step="1" value="0" style="writing-mode: vertical-lr; direction: rtl; width: 26px; height: 124px;" class="eq-band-slider accent-cyan-400 cursor-pointer" />
             </div>
-            <span class="text-[9px] font-bold text-slate-400 leading-none">31Hz</span>
+            <span class="text-[10px] font-bold text-slate-300 leading-none">25Hz</span>
           </div>
-          <div class="flex flex-col items-center gap-1.5 bg-white/5 rounded-xl py-2 px-0.5 border border-white/5">
-            <span id="eqVal1" class="text-[9px] font-extrabold text-cyan-300 tabular-nums leading-none">0</span>
-            <div class="h-24 flex items-center justify-center">
-              <input type="range" data-band="1" min="-12" max="12" step="1" value="0" style="writing-mode: vertical-lr; direction: rtl; width: 18px; height: 92px;" class="eq-band-slider accent-cyan-400 cursor-pointer" />
+          <div class="flex-1 min-w-[34px] flex flex-col items-center gap-1 bg-white/5 rounded-xl py-1.5 px-0.5 border border-white/5">
+            <span id="eqVal1" class="text-[10px] font-extrabold text-cyan-300 tabular-nums leading-none">0</span>
+            <div class="h-32 sm:h-36 flex items-center justify-center">
+              <input type="range" data-band="1" min="-12" max="12" step="1" value="0" style="writing-mode: vertical-lr; direction: rtl; width: 26px; height: 124px;" class="eq-band-slider accent-cyan-400 cursor-pointer" />
             </div>
-            <span class="text-[9px] font-bold text-slate-400 leading-none">62Hz</span>
+            <span class="text-[10px] font-bold text-slate-300 leading-none">40Hz</span>
           </div>
-          <div class="flex flex-col items-center gap-1.5 bg-white/5 rounded-xl py-2 px-0.5 border border-white/5">
-            <span id="eqVal2" class="text-[9px] font-extrabold text-cyan-300 tabular-nums leading-none">0</span>
-            <div class="h-24 flex items-center justify-center">
-              <input type="range" data-band="2" min="-12" max="12" step="1" value="0" style="writing-mode: vertical-lr; direction: rtl; width: 18px; height: 92px;" class="eq-band-slider accent-cyan-400 cursor-pointer" />
+          <div class="flex-1 min-w-[34px] flex flex-col items-center gap-1 bg-white/5 rounded-xl py-1.5 px-0.5 border border-white/5">
+            <span id="eqVal2" class="text-[10px] font-extrabold text-cyan-300 tabular-nums leading-none">0</span>
+            <div class="h-32 sm:h-36 flex items-center justify-center">
+              <input type="range" data-band="2" min="-12" max="12" step="1" value="0" style="writing-mode: vertical-lr; direction: rtl; width: 26px; height: 124px;" class="eq-band-slider accent-cyan-400 cursor-pointer" />
             </div>
-            <span class="text-[9px] font-bold text-slate-400 leading-none">125Hz</span>
+            <span class="text-[10px] font-bold text-slate-300 leading-none">63Hz</span>
           </div>
-          <div class="flex flex-col items-center gap-1.5 bg-white/5 rounded-xl py-2 px-0.5 border border-white/5">
-            <span id="eqVal3" class="text-[9px] font-extrabold text-cyan-300 tabular-nums leading-none">0</span>
-            <div class="h-24 flex items-center justify-center">
-              <input type="range" data-band="3" min="-12" max="12" step="1" value="0" style="writing-mode: vertical-lr; direction: rtl; width: 18px; height: 92px;" class="eq-band-slider accent-cyan-400 cursor-pointer" />
+          <div class="flex-1 min-w-[34px] flex flex-col items-center gap-1 bg-white/5 rounded-xl py-1.5 px-0.5 border border-white/5">
+            <span id="eqVal3" class="text-[10px] font-extrabold text-cyan-300 tabular-nums leading-none">0</span>
+            <div class="h-32 sm:h-36 flex items-center justify-center">
+              <input type="range" data-band="3" min="-12" max="12" step="1" value="0" style="writing-mode: vertical-lr; direction: rtl; width: 26px; height: 124px;" class="eq-band-slider accent-cyan-400 cursor-pointer" />
             </div>
-            <span class="text-[9px] font-bold text-slate-400 leading-none">250Hz</span>
+            <span class="text-[10px] font-bold text-slate-300 leading-none">100Hz</span>
           </div>
-          <div class="flex flex-col items-center gap-1.5 bg-white/5 rounded-xl py-2 px-0.5 border border-white/5">
-            <span id="eqVal4" class="text-[9px] font-extrabold text-cyan-300 tabular-nums leading-none">0</span>
-            <div class="h-24 flex items-center justify-center">
-              <input type="range" data-band="4" min="-12" max="12" step="1" value="0" style="writing-mode: vertical-lr; direction: rtl; width: 18px; height: 92px;" class="eq-band-slider accent-cyan-400 cursor-pointer" />
+          <div class="flex-1 min-w-[34px] flex flex-col items-center gap-1 bg-white/5 rounded-xl py-1.5 px-0.5 border border-white/5">
+            <span id="eqVal4" class="text-[10px] font-extrabold text-cyan-300 tabular-nums leading-none">0</span>
+            <div class="h-32 sm:h-36 flex items-center justify-center">
+              <input type="range" data-band="4" min="-12" max="12" step="1" value="0" style="writing-mode: vertical-lr; direction: rtl; width: 26px; height: 124px;" class="eq-band-slider accent-cyan-400 cursor-pointer" />
             </div>
-            <span class="text-[9px] font-bold text-slate-400 leading-none">500Hz</span>
+            <span class="text-[10px] font-bold text-slate-300 leading-none">160Hz</span>
           </div>
-          <div class="flex flex-col items-center gap-1.5 bg-white/5 rounded-xl py-2 px-0.5 border border-white/5">
-            <span id="eqVal5" class="text-[9px] font-extrabold text-cyan-300 tabular-nums leading-none">0</span>
-            <div class="h-24 flex items-center justify-center">
-              <input type="range" data-band="5" min="-12" max="12" step="1" value="0" style="writing-mode: vertical-lr; direction: rtl; width: 18px; height: 92px;" class="eq-band-slider accent-cyan-400 cursor-pointer" />
+          <div class="flex-1 min-w-[34px] flex flex-col items-center gap-1 bg-white/5 rounded-xl py-1.5 px-0.5 border border-white/5">
+            <span id="eqVal5" class="text-[10px] font-extrabold text-cyan-300 tabular-nums leading-none">0</span>
+            <div class="h-32 sm:h-36 flex items-center justify-center">
+              <input type="range" data-band="5" min="-12" max="12" step="1" value="0" style="writing-mode: vertical-lr; direction: rtl; width: 26px; height: 124px;" class="eq-band-slider accent-cyan-400 cursor-pointer" />
             </div>
-            <span class="text-[9px] font-bold text-slate-400 leading-none">1k</span>
+            <span class="text-[10px] font-bold text-slate-300 leading-none">250Hz</span>
           </div>
-          <div class="flex flex-col items-center gap-1.5 bg-white/5 rounded-xl py-2 px-0.5 border border-white/5">
-            <span id="eqVal6" class="text-[9px] font-extrabold text-cyan-300 tabular-nums leading-none">0</span>
-            <div class="h-24 flex items-center justify-center">
-              <input type="range" data-band="6" min="-12" max="12" step="1" value="0" style="writing-mode: vertical-lr; direction: rtl; width: 18px; height: 92px;" class="eq-band-slider accent-cyan-400 cursor-pointer" />
+          <div class="flex-1 min-w-[34px] flex flex-col items-center gap-1 bg-white/5 rounded-xl py-1.5 px-0.5 border border-white/5">
+            <span id="eqVal6" class="text-[10px] font-extrabold text-cyan-300 tabular-nums leading-none">0</span>
+            <div class="h-32 sm:h-36 flex items-center justify-center">
+              <input type="range" data-band="6" min="-12" max="12" step="1" value="0" style="writing-mode: vertical-lr; direction: rtl; width: 26px; height: 124px;" class="eq-band-slider accent-cyan-400 cursor-pointer" />
             </div>
-            <span class="text-[9px] font-bold text-slate-400 leading-none">2k</span>
+            <span class="text-[10px] font-bold text-slate-300 leading-none">400Hz</span>
           </div>
-          <div class="flex flex-col items-center gap-1.5 bg-white/5 rounded-xl py-2 px-0.5 border border-white/5">
-            <span id="eqVal7" class="text-[9px] font-extrabold text-cyan-300 tabular-nums leading-none">0</span>
-            <div class="h-24 flex items-center justify-center">
-              <input type="range" data-band="7" min="-12" max="12" step="1" value="0" style="writing-mode: vertical-lr; direction: rtl; width: 18px; height: 92px;" class="eq-band-slider accent-cyan-400 cursor-pointer" />
+          <div class="flex-1 min-w-[34px] flex flex-col items-center gap-1 bg-white/5 rounded-xl py-1.5 px-0.5 border border-white/5">
+            <span id="eqVal7" class="text-[10px] font-extrabold text-cyan-300 tabular-nums leading-none">0</span>
+            <div class="h-32 sm:h-36 flex items-center justify-center">
+              <input type="range" data-band="7" min="-12" max="12" step="1" value="0" style="writing-mode: vertical-lr; direction: rtl; width: 26px; height: 124px;" class="eq-band-slider accent-cyan-400 cursor-pointer" />
             </div>
-            <span class="text-[9px] font-bold text-slate-400 leading-none">4k</span>
+            <span class="text-[10px] font-bold text-slate-300 leading-none">630Hz</span>
           </div>
-          <div class="flex flex-col items-center gap-1.5 bg-white/5 rounded-xl py-2 px-0.5 border border-white/5">
-            <span id="eqVal8" class="text-[9px] font-extrabold text-cyan-300 tabular-nums leading-none">0</span>
-            <div class="h-24 flex items-center justify-center">
-              <input type="range" data-band="8" min="-12" max="12" step="1" value="0" style="writing-mode: vertical-lr; direction: rtl; width: 18px; height: 92px;" class="eq-band-slider accent-cyan-400 cursor-pointer" />
+          <div class="flex-1 min-w-[34px] flex flex-col items-center gap-1 bg-white/5 rounded-xl py-1.5 px-0.5 border border-white/5">
+            <span id="eqVal8" class="text-[10px] font-extrabold text-cyan-300 tabular-nums leading-none">0</span>
+            <div class="h-32 sm:h-36 flex items-center justify-center">
+              <input type="range" data-band="8" min="-12" max="12" step="1" value="0" style="writing-mode: vertical-lr; direction: rtl; width: 26px; height: 124px;" class="eq-band-slider accent-cyan-400 cursor-pointer" />
             </div>
-            <span class="text-[9px] font-bold text-slate-400 leading-none">8k</span>
+            <span class="text-[10px] font-bold text-slate-300 leading-none">1k</span>
           </div>
-          <div class="flex flex-col items-center gap-1.5 bg-white/5 rounded-xl py-2 px-0.5 border border-white/5">
-            <span id="eqVal9" class="text-[9px] font-extrabold text-cyan-300 tabular-nums leading-none">0</span>
-            <div class="h-24 flex items-center justify-center">
-              <input type="range" data-band="9" min="-12" max="12" step="1" value="0" style="writing-mode: vertical-lr; direction: rtl; width: 18px; height: 92px;" class="eq-band-slider accent-cyan-400 cursor-pointer" />
+          <div class="flex-1 min-w-[34px] flex flex-col items-center gap-1 bg-white/5 rounded-xl py-1.5 px-0.5 border border-white/5">
+            <span id="eqVal9" class="text-[10px] font-extrabold text-cyan-300 tabular-nums leading-none">0</span>
+            <div class="h-32 sm:h-36 flex items-center justify-center">
+              <input type="range" data-band="9" min="-12" max="12" step="1" value="0" style="writing-mode: vertical-lr; direction: rtl; width: 26px; height: 124px;" class="eq-band-slider accent-cyan-400 cursor-pointer" />
             </div>
-            <span class="text-[9px] font-bold text-slate-400 leading-none">16k</span>
+            <span class="text-[10px] font-bold text-slate-300 leading-none">1.6k</span>
+          </div>
+          <div class="flex-1 min-w-[34px] flex flex-col items-center gap-1 bg-white/5 rounded-xl py-1.5 px-0.5 border border-white/5">
+            <span id="eqVal10" class="text-[10px] font-extrabold text-cyan-300 tabular-nums leading-none">0</span>
+            <div class="h-32 sm:h-36 flex items-center justify-center">
+              <input type="range" data-band="10" min="-12" max="12" step="1" value="0" style="writing-mode: vertical-lr; direction: rtl; width: 26px; height: 124px;" class="eq-band-slider accent-cyan-400 cursor-pointer" />
+            </div>
+            <span class="text-[10px] font-bold text-slate-300 leading-none">2.5k</span>
+          </div>
+          <div class="flex-1 min-w-[34px] flex flex-col items-center gap-1 bg-white/5 rounded-xl py-1.5 px-0.5 border border-white/5">
+            <span id="eqVal11" class="text-[10px] font-extrabold text-cyan-300 tabular-nums leading-none">0</span>
+            <div class="h-32 sm:h-36 flex items-center justify-center">
+              <input type="range" data-band="11" min="-12" max="12" step="1" value="0" style="writing-mode: vertical-lr; direction: rtl; width: 26px; height: 124px;" class="eq-band-slider accent-cyan-400 cursor-pointer" />
+            </div>
+            <span class="text-[10px] font-bold text-slate-300 leading-none">4k</span>
+          </div>
+          <div class="flex-1 min-w-[34px] flex flex-col items-center gap-1 bg-white/5 rounded-xl py-1.5 px-0.5 border border-white/5">
+            <span id="eqVal12" class="text-[10px] font-extrabold text-cyan-300 tabular-nums leading-none">0</span>
+            <div class="h-32 sm:h-36 flex items-center justify-center">
+              <input type="range" data-band="12" min="-12" max="12" step="1" value="0" style="writing-mode: vertical-lr; direction: rtl; width: 26px; height: 124px;" class="eq-band-slider accent-cyan-400 cursor-pointer" />
+            </div>
+            <span class="text-[10px] font-bold text-slate-300 leading-none">6.3k</span>
+          </div>
+          <div class="flex-1 min-w-[34px] flex flex-col items-center gap-1 bg-white/5 rounded-xl py-1.5 px-0.5 border border-white/5">
+            <span id="eqVal13" class="text-[10px] font-extrabold text-cyan-300 tabular-nums leading-none">0</span>
+            <div class="h-32 sm:h-36 flex items-center justify-center">
+              <input type="range" data-band="13" min="-12" max="12" step="1" value="0" style="writing-mode: vertical-lr; direction: rtl; width: 26px; height: 124px;" class="eq-band-slider accent-cyan-400 cursor-pointer" />
+            </div>
+            <span class="text-[10px] font-bold text-slate-300 leading-none">10k</span>
+          </div>
+          <div class="flex-1 min-w-[34px] flex flex-col items-center gap-1 bg-white/5 rounded-xl py-1.5 px-0.5 border border-white/5">
+            <span id="eqVal14" class="text-[10px] font-extrabold text-cyan-300 tabular-nums leading-none">0</span>
+            <div class="h-32 sm:h-36 flex items-center justify-center">
+              <input type="range" data-band="14" min="-12" max="12" step="1" value="0" style="writing-mode: vertical-lr; direction: rtl; width: 26px; height: 124px;" class="eq-band-slider accent-cyan-400 cursor-pointer" />
+            </div>
+            <span class="text-[10px] font-bold text-slate-300 leading-none">16k</span>
           </div>
         </div>
       </div>
@@ -436,8 +486,11 @@
 
   <!-- Expanded Full-Screen Visual Player (15650 style) -->
   <div id="expandedPlayerModal" class="fixed inset-0 z-40 hidden flex-col bg-gradient-to-b from-slate-900 via-[#141b29] to-black text-white px-4 pt-3 pb-[60px] sm:pb-6 overflow-hidden">
+    <div id="expBgLayer" class="absolute inset-0 bg-cover bg-center pointer-events-none transition-all duration-300 opacity-0"></div>
+    <div id="expBgPhotoLayer" class="absolute inset-x-0 top-[156px] bottom-36 bg-contain bg-top bg-no-repeat pointer-events-none transition-opacity duration-300 opacity-0"></div>
+    <div id="expBgOverlay" class="absolute inset-0 bg-slate-950/25 pointer-events-none transition-opacity duration-300 opacity-0"></div>
     <!-- Top Bar -->
-    <div class="flex items-center justify-between gap-2 shrink-0">
+    <div class="relative z-10 flex items-center justify-between gap-2 shrink-0">
       <div class="flex items-center gap-1.5">
         <button id="expEqBtn" type="button" class="w-9 h-9 rounded-full bg-white/10 hover:bg-white/20 flex items-center justify-center text-slate-200" aria-label="이퀄라이저">
           <i data-lucide="sliders-horizontal" class="w-4 h-4"></i>
@@ -446,26 +499,39 @@
           <i data-lucide="list-music" class="w-4 h-4"></i>
         </button>
       </div>
-      <span class="text-xs font-bold tracking-wide text-slate-300">지금 재생 중</span>
+      <span id="expHeaderLabel" class="text-xs font-bold tracking-wide text-slate-300">지금 재생 중</span>
       <div class="flex items-center gap-1.5">
+        <button id="expSkinBtn" type="button" class="w-9 h-9 rounded-full bg-white/10 hover:bg-white/20 flex items-center justify-center text-amber-300" aria-label="배경 스킨" title="배경 스킨">
+          <i data-lucide="palette" class="w-4 h-4"></i>
+        </button>
         <button id="expFavBtn" type="button" class="w-9 h-9 rounded-full bg-white/10 hover:bg-white/20 flex items-center justify-center text-slate-200" aria-label="즐겨찾기">
           <i data-lucide="heart" class="w-4 h-4"></i>
-        </button>
-        <button id="closeExpandedPlayerBtn" type="button" class="w-9 h-9 rounded-full bg-white/10 hover:bg-white/20 flex items-center justify-center text-slate-200" aria-label="닫기">
-          <i data-lucide="chevron-down" class="w-5 h-5"></i>
         </button>
       </div>
     </div>
 
+    <!-- Skin Picker Panel -->
+    <div id="expSkinPickerPanel" class="hidden relative z-20 mt-2 rounded-2xl bg-slate-950/90 border border-white/15 backdrop-blur-md p-2.5 shadow-2xl max-w-md w-full mx-auto">
+      <div class="flex items-center justify-between mb-2 px-0.5">
+        <span class="text-[11px] font-bold text-slate-200">확대 화면 배경 스킨</span>
+        <div class="flex items-center gap-1.5">
+          <button id="expCustomSkinBtn" type="button" class="px-2 py-0.5 rounded-lg text-[10px] font-bold bg-indigo-500/30 border border-indigo-400/40 text-indigo-200 hover:bg-indigo-500/40">+ 내 사진</button>
+          <input id="expCustomSkinInput" type="file" accept="image/*" class="hidden" />
+          <button id="closeExpSkinPickerBtn" type="button" class="px-2 py-0.5 rounded-lg text-[10px] font-bold bg-white/10 text-slate-300 hover:bg-white/20">닫기</button>
+        </div>
+      </div>
+      <div id="expSkinGrid" class="grid grid-cols-4 gap-1.5"></div>
+    </div>
+
     <!-- Visual Stage (Default) -->
-    <div id="expVisualStage" class="flex-1 min-h-0 flex flex-col items-center justify-between py-2">
-      <!-- Circular Disc -->
+    <div id="expVisualStage" class="relative z-10 flex-1 min-h-0 flex flex-col items-center justify-between py-2">
+      <!-- Circular Disc (Half Size) -->
       <div class="relative flex items-center justify-center mt-1">
-        <div class="absolute w-48 h-48 sm:w-56 sm:h-56 rounded-full bg-gradient-to-tr from-pink-500/15 via-lime-400/15 to-emerald-400/15 blur-2xl pointer-events-none"></div>
-        <div id="expDiscSpin" class="w-40 h-40 sm:w-48 sm:h-48 rounded-full bg-gradient-to-br from-slate-800 via-indigo-950 to-slate-900 border-2 border-white/15 shadow-[0_12px_40px_rgba(0,0,0,0.65)] flex flex-col items-center justify-center relative overflow-hidden">
-          <div class="w-32 h-32 sm:w-40 sm:h-40 rounded-full border border-white/10 flex flex-col items-center justify-center bg-black/30">
-            <i data-lucide="disc-3" class="w-14 h-14 text-lime-300/80"></i>
-            <span class="mt-1 text-[10px] font-bold tracking-widest uppercase text-slate-400">OnSound</span>
+        <div class="absolute w-24 h-24 sm:w-28 sm:h-28 rounded-full bg-gradient-to-tr from-pink-500/15 via-lime-400/15 to-emerald-400/15 blur-xl pointer-events-none"></div>
+        <div id="expDiscSpin" class="w-20 h-20 sm:w-24 sm:h-24 rounded-full bg-gradient-to-br from-slate-800 via-indigo-950 to-slate-900 border-2 border-white/15 shadow-[0_8px_24px_rgba(0,0,0,0.55)] flex flex-col items-center justify-center relative overflow-hidden cursor-pointer" title="눌러서 작은 화면으로 축소">
+          <div class="w-16 h-16 sm:w-20 sm:h-20 rounded-full border border-white/10 flex flex-col items-center justify-center bg-black/30">
+            <i data-lucide="disc-3" class="w-7 h-7 text-lime-300/80"></i>
+            <span class="mt-0.5 text-[9px] font-bold tracking-wide text-slate-300">OnSound</span>
           </div>
         </div>
       </div>
@@ -484,7 +550,7 @@
     </div>
 
     <!-- Lyrics Stage (Subtitle Tab) -->
-    <div id="expLyricsStage" class="hidden flex-1 min-h-0 flex-col gap-2 py-2 max-w-md w-full mx-auto">
+    <div id="expLyricsStage" class="relative z-10 hidden flex-1 min-h-0 flex-col gap-2 py-2 max-w-md w-full mx-auto">
       <div class="flex items-center justify-between gap-2 px-1 shrink-0">
         <div class="min-w-0">
           <div id="expLyricsTitle" class="text-xs font-bold text-white truncate"></div>
@@ -504,7 +570,7 @@
     </div>
 
     <!-- Quick Song List Stage -->
-    <div id="expListStage" class="hidden flex-1 min-h-0 flex-col gap-2 py-2 max-w-md w-full mx-auto">
+    <div id="expListStage" class="relative z-10 hidden flex-1 min-h-0 flex-col gap-2 py-2 max-w-md w-full mx-auto">
       <div class="flex items-center justify-between px-1 shrink-0">
         <span class="text-xs font-bold text-slate-200">곡명 리스트 (<span id="expListCountTxt">0</span>)</span>
         <button id="expBackVisualFromListBtn" type="button" class="px-2.5 py-1 rounded-lg text-[11px] font-bold bg-white/10 hover:bg-white/20 text-lime-300">비주얼로</button>
@@ -513,7 +579,7 @@
     </div>
 
     <!-- Playback Controls + Seek + Bottom Tabs -->
-    <div class="shrink-0 w-full max-w-md mx-auto space-y-2.5 pt-1">
+    <div class="relative z-10 shrink-0 w-full max-w-md mx-auto space-y-2.5 pt-1">
       <div class="flex items-center justify-between px-3">
         <button id="expShuffleBtn" type="button" class="p-2 rounded-xl text-slate-300 hover:bg-white/10" aria-label="셔플">
           <i data-lucide="shuffle" class="w-5 h-5"></i>
@@ -532,7 +598,7 @@
 
       <div class="space-y-1">
         <input id="expSeekBar" type="range" min="0" max="100" value="0" class="w-full accent-lime-400/80 cursor-pointer h-1.5 rounded-lg" />
-        <div class="flex items-center justify-between text-[11px] font-semibold text-slate-300 tabular-nums">
+        <div id="expArcTimeRow" class="flex items-center justify-between text-[11px] font-semibold text-slate-300 tabular-nums">
           <span id="expArcCurTime">00:00</span>
           <span id="expArcTotTime">00:00</span>
         </div>
@@ -643,7 +709,7 @@
           playlist: '재생 목록',
           reorder: '순서 이동',
           searchPh: '내 음악 파일 이름 검색...',
-          eqTitle: '10밴드 프로 이퀄라이저 (EQ)',
+          eqTitle: '15밴드 프로 이퀄라이저 (EQ)',
           renameTitle: '곡 이름 변경',
           renameSave: '저장',
           cancel: '취소',
@@ -672,7 +738,7 @@
           playlist: 'Playlist',
           reorder: 'Reorder',
           searchPh: 'Search track name...',
-          eqTitle: '10-Band Pro Equalizer (EQ)',
+          eqTitle: '15-Band Pro Equalizer (EQ)',
           renameTitle: 'Rename Track',
           renameSave: 'Save',
           cancel: 'Cancel',
@@ -760,19 +826,19 @@
       const playerAudio = new Audio();
       playerAudio.volume = 0.85;
 
-      // 10-Band Pro Equalizer & Visualizer (Web Audio API)
+      // 15-Band Pro Equalizer & Visualizer (DynamicsProcessing + Web Audio API)
       const EQ_PRESETS = {
-        flat:     [0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
-        deepbass: [11, 10, 8, 4, 0, -1, 0, 2, 3, 4],
-        bass:     [8, 7, 5, 2, 0, 0, 1, 2, 3, 3],
-        vocal:    [-4, -3, -1, 1, 4, 7, 7, 5, 2, 1],
-        pop:      [4, 3, 1, -1, 0, 2, 4, 5, 5, 4],
-        rock:     [7, 5, 2, -2, -3, 0, 3, 6, 7, 7],
-        jazz:     [4, 3, 1, 2, -2, -2, 0, 2, 4, 5],
-        club:     [10, 8, 5, 1, -2, 0, 3, 5, 7, 8],
-        classic:  [5, 4, 2, 0, -1, -1, 0, 3, 5, 6]
+        flat:     [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+        deepbass: [11, 11, 10, 8, 5, 2, 0, -1, -1, 0, 1, 2, 3, 4, 4],
+        bass:     [8, 8, 7, 5, 3, 1, 0, 0, 0, 1, 2, 2, 3, 3, 3],
+        vocal:    [-4, -4, -3, -1, 0, 1, 3, 5, 7, 7, 6, 4, 2, 1, 1],
+        pop:      [4, 4, 3, 1, 0, -1, 0, 1, 2, 4, 5, 5, 5, 4, 4],
+        rock:     [7, 6, 5, 3, 0, -2, -3, -2, 0, 2, 4, 6, 7, 7, 7],
+        jazz:     [4, 4, 3, 2, 1, 2, 0, -2, -2, 0, 1, 2, 4, 5, 5],
+        club:     [10, 9, 8, 6, 3, 1, -1, -2, 0, 2, 4, 5, 6, 7, 8],
+        classic:  [5, 5, 4, 2, 1, 0, -1, -1, 0, 1, 2, 3, 5, 6, 6]
       };
-      const EQ_KEY = 'shift4x2_eq_settings_10b';
+      const EQ_KEY = 'shift4x2_eq_settings_15b';
       let eqCtx = null;
       let eqSourceConnected = false;
       let eqFilters = [];
@@ -785,10 +851,10 @@
           const raw = localStorage.getItem(EQ_KEY);
           if (raw) {
             const p = JSON.parse(raw);
-            if (Array.isArray(p.gains) && p.gains.length === 10) return p;
+            if (Array.isArray(p.gains) && p.gains.length === 15) return p;
           }
         } catch (e) {}
-        return { preset: 'flat', gains: [0, 0, 0, 0, 0, 0, 0, 0, 0, 0] };
+        return { preset: 'flat', gains: new Array(15).fill(0) };
       }
 
       function saveEQState() {
@@ -806,7 +872,7 @@
           if (eqSourceConnected) return;
 
           const src = eqCtx.createMediaElementSource(playerAudio);
-          const freqs = [31, 62, 125, 250, 500, 1000, 2000, 4000, 8000, 16000];
+          const freqs = [25, 40, 63, 100, 160, 250, 400, 630, 1000, 1600, 2500, 4000, 6300, 10000, 16000];
           eqFilters = freqs.map((f, idx) => {
             const flt = eqCtx.createBiquadFilter();
             flt.type = idx === 0 ? 'lowshelf' : idx === freqs.length - 1 ? 'highshelf' : 'peaking';
@@ -897,9 +963,9 @@
         }
 
         // 10-Band EQ response curve overlay
-        const gains = (eqState && Array.isArray(eqState.gains)) ? eqState.gains : new Array(10).fill(0);
+        const gains = (eqState && Array.isArray(eqState.gains)) ? eqState.gains : new Array(15).fill(0);
         const pts = gains.map((g, idx) => {
-          const x = (idx / 9) * (w - 16) + 8;
+          const x = (idx / Math.max(1, gains.length - 1)) * (w - 16) + 8;
           const norm = (Number(g) || 0) / 12; // -1..+1
           const y = h * 0.5 - norm * (h * 0.34);
           return { x, y };
@@ -2682,21 +2748,30 @@
 
 
 
-      $('openEqModalBtn').addEventListener('click', () => {
-        $('eqModal').classList.remove('hidden');
-        $('eqModal').classList.add('flex');
-        drawEqVisualizer();
-        if (window.lucide) lucide.createIcons();
-      });
-      $('closeEqModalBtn').addEventListener('click', () => {
+      function setNativeOrientation(mode) {
+        if (hasAndroidBridge() && window.ShiftAndroid.setScreenOrientation) {
+          try { window.ShiftAndroid.setScreenOrientation(mode); } catch (e) {}
+        }
+      }
+      function closeEqModal() {
         $('eqModal').classList.add('hidden');
         $('eqModal').classList.remove('flex');
+        setNativeOrientation('portrait');
+      }
+      $('openEqModalBtn').addEventListener('click', (e) => {
+        if (e && e.stopPropagation) e.stopPropagation();
+        setNativeOrientation('landscape');
+        $('eqModal').classList.remove('hidden');
+        $('eqModal').classList.add('flex');
+        setTimeout(drawEqVisualizer, 120);
+        if (window.lucide) lucide.createIcons();
       });
+      $('closeEqModalBtn').addEventListener('click', closeEqModal);
       $('eqModal').addEventListener('click', (e) => {
-        if (e.target === $('eqModal')) {
-          $('eqModal').classList.add('hidden');
-          $('eqModal').classList.remove('flex');
-        }
+        if (e.target === $('eqModal')) closeEqModal();
+      });
+      window.addEventListener('resize', () => {
+        if ($('eqModal') && !$('eqModal').classList.contains('hidden')) setTimeout(drawEqVisualizer, 80);
       });
 
       $('eqPresetGroup').addEventListener('click', (e) => {
@@ -2956,7 +3031,7 @@
       }
       if ($('nowPlayingHeaderTap')) $('nowPlayingHeaderTap').addEventListener('click', () => openExpandedPlayer('visual'));
       if ($('nowPlayingVisualizer')) $('nowPlayingVisualizer').addEventListener('click', () => openExpandedPlayer('visual'));
-      if ($('closeExpandedPlayerBtn')) $('closeExpandedPlayerBtn').addEventListener('click', closeExpandedPlayer);
+      if ($('expDiscSpin')) $('expDiscSpin').addEventListener('click', closeExpandedPlayer);
       if ($('expTabVisualBtn')) $('expTabVisualBtn').addEventListener('click', () => setExpandedTab('visual'));
       if ($('expTabLyricsBtn')) $('expTabLyricsBtn').addEventListener('click', () => setExpandedTab('lyrics'));
       if ($('expTwoLineLyricBox')) $('expTwoLineLyricBox').addEventListener('click', () => setExpandedTab('lyrics'));
@@ -3188,6 +3263,160 @@
         });
       }
       applyPlCollapseUI();
+
+      // Expanded Player Background Skins (v55 - Vivid Dark + Bright Light Skins)
+      const EXP_SKIN_KEY = 'onsound_exp_skin_v1';
+      const CUSTOM_SKIN_DATA_KEY = 'onsound_exp_custom_skin_v1';
+      const EXP_SKINS = [{"id": "default", "label": "기본 다크", "bg": "", "light": false}, {"id": "cyber_hud", "label": "사이버 HUD", "bg": "url(\"data:image/svg+xml;utf8,%3Csvg%20xmlns%3D%27http%3A//www.w3.org/2000/svg%27%20viewBox%3D%270%200%20400%20700%27%3E%3Crect%20width%3D%27400%27%20height%3D%27700%27%20fill%3D%27%23020916%27/%3E%3Cg%20fill%3D%27none%27%20stroke%3D%27%2322d3ee%27%3E%3Ccircle%20cx%3D%27200%27%20cy%3D%27250%27%20r%3D%27145%27%20stroke-width%3D%271.5%27%20stroke-dasharray%3D%2712%208%27%20opacity%3D%270.55%27/%3E%3Ccircle%20cx%3D%27200%27%20cy%3D%27250%27%20r%3D%27115%27%20stroke-width%3D%273%27%20stroke-dasharray%3D%2760%2025%27%20opacity%3D%270.75%27/%3E%3Ccircle%20cx%3D%27200%27%20cy%3D%27250%27%20r%3D%2782%27%20stroke-width%3D%271%27%20opacity%3D%270.45%27/%3E%3Cpath%20d%3D%27M35%20110%20L75%20110%20L75%2070%20M365%20110%20L325%20110%20L325%2070%20M35%20590%20L75%20590%20L75%20630%20M365%20590%20L325%20590%20L325%20630%27%20stroke-width%3D%272.5%27%20opacity%3D%270.7%27/%3E%3Cline%20x1%3D%2720%27%20y1%3D%27250%27%20x2%3D%2770%27%20y2%3D%27250%27%20stroke-width%3D%272%27%20opacity%3D%270.6%27/%3E%3Cline%20x1%3D%27330%27%20y1%3D%27250%27%20x2%3D%27380%27%20y2%3D%27250%27%20stroke-width%3D%272%27%20opacity%3D%270.6%27/%3E%3C/g%3E%3Ccircle%20cx%3D%27200%27%20cy%3D%27250%27%20r%3D%27170%27%20fill%3D%27%2306b6d4%27%20opacity%3D%270.08%27/%3E%3C/svg%3E\")", "light": false}, {"id": "quantum_wave", "label": "퀀텀 웨이브", "bg": "url(\"data:image/svg+xml;utf8,%3Csvg%20xmlns%3D%27http%3A//www.w3.org/2000/svg%27%20viewBox%3D%270%200%20400%20700%27%3E%3Cdefs%3E%3ClinearGradient%20id%3D%27qg%27%20x1%3D%270%27%20y1%3D%270%27%20x2%3D%270%27%20y2%3D%271%27%3E%3Cstop%20offset%3D%270%25%27%20stop-color%3D%27%231e0536%27/%3E%3Cstop%20offset%3D%2755%25%27%20stop-color%3D%27%23581c87%27/%3E%3Cstop%20offset%3D%27100%25%27%20stop-color%3D%27%23090314%27/%3E%3C/linearGradient%3E%3ClinearGradient%20id%3D%27sun%27%20x1%3D%270%27%20y1%3D%270%27%20x2%3D%270%27%20y2%3D%271%27%3E%3Cstop%20offset%3D%270%25%27%20stop-color%3D%27%23f472b6%27/%3E%3Cstop%20offset%3D%27100%25%27%20stop-color%3D%27%23a855f7%27/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect%20width%3D%27400%27%20height%3D%27700%27%20fill%3D%27url%28%23qg%29%27/%3E%3Ccircle%20cx%3D%27200%27%20cy%3D%27280%27%20r%3D%2795%27%20fill%3D%27url%28%23sun%29%27%20opacity%3D%270.55%27/%3E%3Cg%20stroke%3D%27%23f472b6%27%20stroke-width%3D%271.5%27%20opacity%3D%270.55%27%3E%3Cline%20x1%3D%270%27%20y1%3D%27420%27%20x2%3D%27400%27%20y2%3D%27420%27/%3E%3Cline%20x1%3D%270%27%20y1%3D%27455%27%20x2%3D%27400%27%20y2%3D%27455%27/%3E%3Cline%20x1%3D%270%27%20y1%3D%27500%27%20x2%3D%27400%27%20y2%3D%27500%27/%3E%3Cline%20x1%3D%270%27%20y1%3D%27560%27%20x2%3D%27400%27%20y2%3D%27560%27/%3E%3Cline%20x1%3D%270%27%20y1%3D%27640%27%20x2%3D%27400%27%20y2%3D%27640%27/%3E%3Cline%20x1%3D%27200%27%20y1%3D%27420%27%20x2%3D%2720%27%20y2%3D%27700%27/%3E%3Cline%20x1%3D%27200%27%20y1%3D%27420%27%20x2%3D%27110%27%20y2%3D%27700%27/%3E%3Cline%20x1%3D%27200%27%20y1%3D%27420%27%20x2%3D%27200%27%20y2%3D%27700%27/%3E%3Cline%20x1%3D%27200%27%20y1%3D%27420%27%20x2%3D%27290%27%20y2%3D%27700%27/%3E%3Cline%20x1%3D%27200%27%20y1%3D%27420%27%20x2%3D%27380%27%20y2%3D%27700%27/%3E%3C/g%3E%3C/svg%3E\")", "light": false}, {"id": "orbital_circuit", "label": "오비탈 회로", "bg": "url(\"data:image/svg+xml;utf8,%3Csvg%20xmlns%3D%27http%3A//www.w3.org/2000/svg%27%20viewBox%3D%270%200%20400%20700%27%3E%3Crect%20width%3D%27400%27%20height%3D%27700%27%20fill%3D%27%23021814%27/%3E%3Cg%20stroke%3D%27%2334d399%27%20stroke-width%3D%272%27%20fill%3D%27none%27%20opacity%3D%270.55%27%3E%3Cpath%20d%3D%27M60%2080%20L60%20190%20L130%20260%20L130%20420%27/%3E%3Cpath%20d%3D%27M340%20100%20L340%20220%20L270%20290%20L270%20480%27/%3E%3Cpath%20d%3D%27M200%2060%20L200%20180%20L240%20220%20L240%20360%20L180%20420%20L180%20610%27/%3E%3Cpolygon%20points%3D%27200%2C230%20250%2C260%20250%2C320%20200%2C350%20150%2C320%20150%2C260%27%20stroke%3D%27%23fde047%27%20stroke-width%3D%272.5%27%20opacity%3D%270.85%27/%3E%3C/g%3E%3Cg%20fill%3D%27%236ee7b7%27%3E%3Ccircle%20cx%3D%2760%27%20cy%3D%2780%27%20r%3D%275%27/%3E%3Ccircle%20cx%3D%27130%27%20cy%3D%27420%27%20r%3D%276%27/%3E%3Ccircle%20cx%3D%27340%27%20cy%3D%27100%27%20r%3D%275%27/%3E%3Ccircle%20cx%3D%27270%27%20cy%3D%27480%27%20r%3D%276%27/%3E%3Ccircle%20cx%3D%27180%27%20cy%3D%27610%27%20r%3D%276%27/%3E%3C/g%3E%3C/svg%3E\")", "light": false}, {"id": "plasma_core", "label": "플라즈마 코어", "bg": "url(\"data:image/svg+xml;utf8,%3Csvg%20xmlns%3D%27http%3A//www.w3.org/2000/svg%27%20viewBox%3D%270%200%20400%20700%27%3E%3Crect%20width%3D%27400%27%20height%3D%27700%27%20fill%3D%27%23140505%27/%3E%3Cdefs%3E%3ClinearGradient%20id%3D%27pl%27%20x1%3D%270%27%20y1%3D%270%27%20x2%3D%271%27%20y2%3D%271%27%3E%3Cstop%20offset%3D%270%25%27%20stop-color%3D%27%23fb923c%27/%3E%3Cstop%20offset%3D%2750%25%27%20stop-color%3D%27%23ef4444%27/%3E%3Cstop%20offset%3D%27100%25%27%20stop-color%3D%27%23eab308%27/%3E%3C/linearGradient%3E%3C/defs%3E%3Cpolygon%20points%3D%27200%2C90%20340%2C340%2060%2C340%27%20fill%3D%27none%27%20stroke%3D%27url%28%23pl%29%27%20stroke-width%3D%274%27%20opacity%3D%270.75%27/%3E%3Cpolygon%20points%3D%27200%2C450%20320%2C230%2080%2C230%27%20fill%3D%27none%27%20stroke%3D%27%23f97316%27%20stroke-width%3D%272.5%27%20opacity%3D%270.55%27/%3E%3Ccircle%20cx%3D%27200%27%20cy%3D%27265%27%20r%3D%2752%27%20fill%3D%27%23f97316%27%20opacity%3D%270.22%27/%3E%3Cpath%20d%3D%27M0%20520%20Q120%20460%20240%20530%20T400%20490%27%20fill%3D%27none%27%20stroke%3D%27%23fbbf24%27%20stroke-width%3D%273%27%20opacity%3D%270.55%27/%3E%3C/svg%3E\")", "light": false}, {"id": "arctic_lab", "label": "아크틱 랩", "bg": "url(\"data:image/svg+xml;utf8,%3Csvg%20xmlns%3D%27http%3A//www.w3.org/2000/svg%27%20viewBox%3D%270%200%20400%20700%27%3E%3Cdefs%3E%3ClinearGradient%20id%3D%27ar%27%20x1%3D%270%27%20y1%3D%270%27%20x2%3D%271%27%20y2%3D%271%27%3E%3Cstop%20offset%3D%270%25%27%20stop-color%3D%27%23f8fafc%27/%3E%3Cstop%20offset%3D%2755%25%27%20stop-color%3D%27%23e0f2fe%27/%3E%3Cstop%20offset%3D%27100%25%27%20stop-color%3D%27%23cffafe%27/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect%20width%3D%27400%27%20height%3D%27700%27%20fill%3D%27url%28%23ar%29%27/%3E%3Cg%20stroke%3D%27%230ea5e9%27%20stroke-width%3D%271.5%27%20fill%3D%27none%27%20opacity%3D%270.35%27%3E%3Cpolygon%20points%3D%27200%2C140%20290%2C192%20290%2C296%20200%2C348%20110%2C296%20110%2C192%27/%3E%3Cpolygon%20points%3D%27200%2C175%20260%2C210%20260%2C280%20200%2C315%20140%2C280%20140%2C210%27/%3E%3Cline%20x1%3D%270%27%20y1%3D%27120%27%20x2%3D%27110%27%20y2%3D%27192%27/%3E%3Cline%20x1%3D%27400%27%20y1%3D%27120%27%20x2%3D%27290%27%20y2%3D%27192%27/%3E%3Cline%20x1%3D%270%27%20y1%3D%27520%27%20x2%3D%27400%27%20y2%3D%27420%27/%3E%3C/g%3E%3Ccircle%20cx%3D%27200%27%20cy%3D%27244%27%20r%3D%27125%27%20fill%3D%27%2338bdf8%27%20opacity%3D%270.10%27/%3E%3C/svg%3E\")", "light": true}, {"id": "holo_pearl", "label": "홀로 펄", "bg": "url(\"data:image/svg+xml;utf8,%3Csvg%20xmlns%3D%27http%3A//www.w3.org/2000/svg%27%20viewBox%3D%270%200%20400%20700%27%3E%3Cdefs%3E%3ClinearGradient%20id%3D%27hl%27%20x1%3D%270%27%20y1%3D%270%27%20x2%3D%271%27%20y2%3D%271%27%3E%3Cstop%20offset%3D%270%25%27%20stop-color%3D%27%23fdf4ff%27/%3E%3Cstop%20offset%3D%2745%25%27%20stop-color%3D%27%23e0e7ff%27/%3E%3Cstop%20offset%3D%27100%25%27%20stop-color%3D%27%23dcfce7%27/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect%20width%3D%27400%27%20height%3D%27700%27%20fill%3D%27url%28%23hl%29%27/%3E%3Cellipse%20cx%3D%27200%27%20cy%3D%27260%27%20rx%3D%27155%27%20ry%3D%2755%27%20transform%3D%27rotate%28-22%20200%20260%29%27%20fill%3D%27none%27%20stroke%3D%27%23a855f7%27%20stroke-width%3D%272.5%27%20opacity%3D%270.45%27/%3E%3Cellipse%20cx%3D%27200%27%20cy%3D%27260%27%20rx%3D%27155%27%20ry%3D%2755%27%20transform%3D%27rotate%2824%20200%20260%29%27%20fill%3D%27none%27%20stroke%3D%27%2306b6d4%27%20stroke-width%3D%272.5%27%20opacity%3D%270.45%27/%3E%3Ccircle%20cx%3D%27315%27%20cy%3D%27140%27%20r%3D%2755%27%20fill%3D%27%23f0abfc%27%20opacity%3D%270.28%27/%3E%3Ccircle%20cx%3D%2785%27%20cy%3D%27490%27%20r%3D%2770%27%20fill%3D%27%2367e8f9%27%20opacity%3D%270.26%27/%3E%3C/svg%3E\")", "light": true}, {"id": "aero_silver", "label": "에어로 실버", "bg": "url(\"data:image/svg+xml;utf8,%3Csvg%20xmlns%3D%27http%3A//www.w3.org/2000/svg%27%20viewBox%3D%270%200%20400%20700%27%3E%3Cdefs%3E%3ClinearGradient%20id%3D%27ae%27%20x1%3D%270%27%20y1%3D%270%27%20x2%3D%270%27%20y2%3D%271%27%3E%3Cstop%20offset%3D%270%25%27%20stop-color%3D%27%23f1f5f9%27/%3E%3Cstop%20offset%3D%2750%25%27%20stop-color%3D%27%23e2e8f0%27/%3E%3Cstop%20offset%3D%27100%25%27%20stop-color%3D%27%23f8fafc%27/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect%20width%3D%27400%27%20height%3D%27700%27%20fill%3D%27url%28%23ae%29%27/%3E%3Cpolygon%20points%3D%270%2C180%20400%2C60%20400%2C220%200%2C340%27%20fill%3D%27%2338bdf8%27%20opacity%3D%270.14%27/%3E%3Cpolygon%20points%3D%270%2C440%20400%2C310%20400%2C370%200%2C500%27%20fill%3D%27%236366f1%27%20opacity%3D%270.14%27/%3E%3Cg%20stroke%3D%27%23475569%27%20stroke-width%3D%271.5%27%20opacity%3D%270.28%27%3E%3Cline%20x1%3D%2724%27%20y1%3D%2780%27%20x2%3D%27376%27%20y2%3D%2780%27/%3E%3Cline%20x1%3D%2724%27%20y1%3D%27610%27%20x2%3D%27376%27%20y2%3D%27610%27/%3E%3Cpath%20d%3D%27M30%20220%20L110%20220%20L140%20250%20L370%20250%27%20fill%3D%27none%27/%3E%3C/g%3E%3C/svg%3E\")", "light": true}];
+      let currentExpSkinId = nativePrefGet(EXP_SKIN_KEY, 'default') || 'default';
+
+      function getCustomSkinData() {
+        try { return localStorage.getItem(CUSTOM_SKIN_DATA_KEY) || ''; } catch (e) { return ''; }
+      }
+
+      function applyExpSkin(skinId) {
+        currentExpSkinId = skinId || 'default';
+        nativePrefSet(EXP_SKIN_KEY, currentExpSkinId);
+        const modal = $('expandedPlayerModal');
+        const bgLayer = $('expBgLayer');
+        const photoLayer = $('expBgPhotoLayer');
+        const bgOverlay = $('expBgOverlay');
+        if (!bgLayer || !bgOverlay || !modal) return;
+        bgLayer.style.backgroundImage = '';
+        bgLayer.style.background = '';
+        bgLayer.style.filter = '';
+        bgLayer.style.transform = '';
+        if (photoLayer) {
+          photoLayer.style.backgroundImage = '';
+          photoLayer.classList.add('opacity-0');
+          photoLayer.classList.remove('opacity-100');
+        }
+        let isLight = false;
+        if (currentExpSkinId === 'custom') {
+          const url = getCustomSkinData();
+          if (url) {
+            bgLayer.style.backgroundImage = 'url("' + url + '")';
+            bgLayer.style.backgroundSize = 'cover';
+            bgLayer.style.backgroundPosition = 'center';
+            bgLayer.style.filter = 'blur(22px) brightness(0.65)';
+            bgLayer.style.transform = 'scale(1.12)';
+            bgLayer.classList.remove('opacity-0');
+            bgLayer.classList.add('opacity-100');
+            if (photoLayer) {
+              photoLayer.style.backgroundImage = 'url("' + url + '")';
+              photoLayer.classList.remove('opacity-0');
+              photoLayer.classList.add('opacity-100');
+            }
+            bgOverlay.classList.remove('opacity-0');
+            bgOverlay.classList.add('opacity-100');
+          }
+        } else {
+          const found = EXP_SKINS.find(s => s.id === currentExpSkinId);
+          if (found && found.bg) {
+            isLight = !!found.light;
+            bgLayer.style.background = found.bg;
+            bgLayer.style.backgroundSize = 'cover';
+            bgLayer.style.backgroundPosition = 'center';
+            bgLayer.classList.remove('opacity-0');
+            bgLayer.classList.add('opacity-100');
+            if (isLight) {
+              bgOverlay.classList.add('opacity-0');
+              bgOverlay.classList.remove('opacity-100');
+            } else {
+              bgOverlay.classList.remove('opacity-0');
+              bgOverlay.classList.add('opacity-100');
+            }
+          } else {
+            bgLayer.classList.add('opacity-0');
+            bgLayer.classList.remove('opacity-100');
+            bgOverlay.classList.add('opacity-0');
+            bgOverlay.classList.remove('opacity-100');
+          }
+        }
+        modal.classList.toggle('exp-skin-light', isLight);
+        renderExpSkinGrid();
+      }
+
+      function renderExpSkinGrid() {
+        const grid = $('expSkinGrid');
+        if (!grid) return;
+        const customUrl = getCustomSkinData();
+        const allSkins = customUrl
+          ? [...EXP_SKINS, { id: 'custom', label: '내 사진', customUrl, light: false }]
+          : EXP_SKINS;
+        grid.innerHTML = allSkins.map(s => {
+          const active = currentExpSkinId === s.id;
+          const ring = active ? 'border-lime-400 ring-2 ring-lime-400' : 'border-white/20 hover:border-white/50';
+          const bgStyle = s.customUrl
+            ? 'background-image:url(' + s.customUrl + ');background-size:cover;background-position:center;'
+            : (s.bg ? 'background:' + s.bg.replace(/"/g, '&quot;') + ';background-size:cover;background-position:center;' : 'background:linear-gradient(180deg,#0f172a,#141b29,#000);');
+          const txtCls = s.light ? 'text-slate-900' : 'text-white drop-shadow';
+          const shadeCls = s.light ? 'bg-white/10' : 'bg-black/20';
+          return '<button type="button" data-skin-id="' + s.id + '" class="relative h-12 rounded-xl overflow-hidden border ' + ring + ' transition-all">' +
+            '<div class="absolute inset-0" style="' + bgStyle + '"></div>' +
+            '<div class="absolute inset-0 ' + shadeCls + '"></div>' +
+            '<span class="relative z-10 block px-1 text-[10px] font-bold truncate ' + txtCls + '">' + s.label + '</span>' +
+          '</button>';
+        }).join('');
+        grid.querySelectorAll('button[data-skin-id]').forEach(btn => {
+          btn.addEventListener('click', () => {
+            applyExpSkin(btn.getAttribute('data-skin-id'));
+            if ($('expSkinPickerPanel')) $('expSkinPickerPanel').classList.add('hidden');
+          });
+        });
+      }
+
+      if ($('expSkinBtn')) {
+        $('expSkinBtn').addEventListener('click', () => {
+          if ($('expSkinPickerPanel')) {
+            $('expSkinPickerPanel').classList.toggle('hidden');
+            renderExpSkinGrid();
+          }
+        });
+      }
+      if ($('closeExpSkinPickerBtn')) {
+        $('closeExpSkinPickerBtn').addEventListener('click', () => {
+          if ($('expSkinPickerPanel')) $('expSkinPickerPanel').classList.add('hidden');
+        });
+      }
+      if ($('expCustomSkinBtn') && $('expCustomSkinInput')) {
+        $('expCustomSkinBtn').addEventListener('click', () => $('expCustomSkinInput').click());
+        $('expCustomSkinInput').addEventListener('change', (e) => {
+          const file = e.target.files && e.target.files[0];
+          if (!file) return;
+          const reader = new FileReader();
+          reader.onload = () => {
+            const img = new Image();
+            img.onload = () => {
+              const maxSide = 840;
+              let w = img.width, h = img.height;
+              if (w > maxSide || h > maxSide) {
+                const scale = maxSide / Math.max(w, h);
+                w = Math.round(w * scale);
+                h = Math.round(h * scale);
+              }
+              const canvas = document.createElement('canvas');
+              canvas.width = w;
+              canvas.height = h;
+              const ctx = canvas.getContext('2d');
+              ctx.drawImage(img, 0, 0, w, h);
+              const compressed = canvas.toDataURL('image/jpeg', 0.72);
+              try {
+                localStorage.setItem(CUSTOM_SKIN_DATA_KEY, compressed);
+                applyExpSkin('custom');
+                if ($('expSkinPickerPanel')) $('expSkinPickerPanel').classList.add('hidden');
+                showToast('내 사진 스킨이 적용되었습니다.');
+              } catch (err) {
+                showToast('사진 용량이 너무 커서 저장할 수 없습니다.');
+              }
+            };
+            img.src = reader.result;
+          };
+          reader.readAsDataURL(file);
+          e.target.value = '';
+        });
+      }
+      applyExpSkin(currentExpSkinId);
 
       applyMusicI18n();
       loadMusicFromDB();
