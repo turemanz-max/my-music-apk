@@ -284,12 +284,26 @@ class MainActivity : AppCompatActivity() {
                     this@MainActivity.filePathCallback?.onReceiveValue(null)
                     this@MainActivity.filePathCallback = filePathCallback
                     return try {
+                        val accept = fileChooserParams?.acceptTypes?.joinToString(",")?.lowercase() ?: ""
+                        val isImage = accept.contains("image")
+                        val isLyrics = accept.contains(".lrc") || accept.contains(".srt") || accept.contains("text")
                         val intent = Intent(Intent.ACTION_GET_CONTENT).apply {
                             addCategory(Intent.CATEGORY_OPENABLE)
-                            type = "audio/*"
-                            putExtra(Intent.EXTRA_ALLOW_MULTIPLE, true)
+                            type = when {
+                                isImage -> "image/*"
+                                isLyrics -> "*/*"
+                                else -> "audio/*"
+                            }
+                            if (!isImage && !isLyrics) {
+                                putExtra(Intent.EXTRA_ALLOW_MULTIPLE, true)
+                            }
                         }
-                        fileChooserLauncher.launch(Intent.createChooser(intent, "음악 파일 선택"))
+                        val title = when {
+                            isImage -> "배경 이미지 선택"
+                            isLyrics -> "자막 파일 선택"
+                            else -> "음악 파일 선택"
+                        }
+                        fileChooserLauncher.launch(Intent.createChooser(intent, title))
                         true
                     } catch (_: Exception) {
                         this@MainActivity.filePathCallback = null
