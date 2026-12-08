@@ -837,6 +837,17 @@
         if ($('musicSearchInput')) $('musicSearchInput').placeholder = t.searchPh;
         if ($('eqModalTitleTxt')) $('eqModalTitleTxt').textContent = t.eqTitle;
         if ($('renameModalTitleTxt')) $('renameModalTitleTxt').textContent = t.renameTitle;
+        if ($('renameTrackTitle')) $('renameTrackTitle').textContent = t.renameTitle;
+        const addChoiceMap = {
+          ko: { title: '음악 추가 방식 선택', files: '음악 파일 선택 (여러 곡)', scan: '자동 스캔 (내 폰 음악)' },
+          en: { title: 'Add Music', files: 'Select Audio Files (Multiple)', scan: 'Auto Scan (Device Music)' },
+          ja: { title: '音楽の追加方法を選択', files: '音楽ファイルを選択 (複数曲)', scan: '自動スキャン (端末内の音楽)' },
+          zh: { title: '选择添加音乐方式', files: '选择音频文件 (多首)', scan: '自动扫描 (本机音乐)' }
+        };
+        const ac = addChoiceMap[currentLang] || addChoiceMap.ko;
+        if ($('musicAddChoiceTitle')) $('musicAddChoiceTitle').textContent = ac.title;
+        if ($('pickMusicFilesOptTxt')) $('pickMusicFilesOptTxt').textContent = ac.files;
+        if ($('pickMusicAutoScanOptTxt')) $('pickMusicAutoScanOptTxt').textContent = ac.scan;
         if ($('saveRenameTrackBtn')) $('saveRenameTrackBtn').textContent = t.renameSave;
         if ($('cancelRenameTrackBtn')) $('cancelRenameTrackBtn').textContent = t.cancel;
         if ($('doneReorderModeBtn')) $('doneReorderModeBtn').textContent = t.done;
