@@ -99,7 +99,7 @@
 </head>
 <body class="h-dvh flex flex-col overflow-hidden bg-slate-50 text-slate-900 antialiased">
 
-  <main class="flex-1 min-h-0 w-full max-w-4xl mx-auto px-2.5 sm:px-4 pt-2 pb-2.5 flex flex-col overflow-hidden">
+  <main class="flex-1 min-h-0 w-full max-w-4xl mx-auto px-2.5 sm:px-4 pt-2 pb-12 sm:pb-14 flex flex-col overflow-hidden">
       <div id="tabMusicSection" class="flex-1 min-h-0 flex flex-col">
         <div id="localMusicPanel" class="flex-1 min-h-0 flex flex-col gap-2">
 
@@ -227,7 +227,7 @@
           </div>
 
           <!-- Docked Expanded Mini Player (with EQ / Shuffle / Repeat / Seek) -->
-          <div id="nowPlayingCard" class="shrink-0 bg-gradient-to-br from-slate-900 via-slate-900 to-indigo-950 text-white rounded-2xl px-3.5 py-2.5 shadow-xl border border-white/10 space-y-2">
+          <div id="nowPlayingCard" class="shrink-0 bg-gradient-to-br from-slate-900 via-slate-900 to-indigo-950 text-white rounded-2xl px-3.5 pt-2.5 pb-4 shadow-xl border border-white/10 space-y-2.5">
             <!-- Row 1: Art + Title + Transport -->
             <div class="flex items-center justify-between gap-2.5">
               <div id="nowPlayingHeaderTap" class="flex items-center gap-3 min-w-0 flex-1 cursor-pointer" title="눌러서 확대 플레이어 열기">
@@ -265,7 +265,7 @@
                 <input id="musicSeekBar" type="range" min="0" max="100" value="0" class="flex-1 accent-indigo-400 cursor-pointer h-1 rounded-lg" />
                 <span id="musicTotalTime" class="w-9 text-right shrink-0">00:00</span>
               </div>
-              <div class="flex items-center justify-between gap-2 pt-1">
+              <div class="flex items-center justify-between gap-2 pt-1.5 pb-1">
                 <button id="openEqModalBtn" type="button" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-bold bg-white/10 hover:bg-white/20 text-cyan-300 transition-colors shrink-0" aria-label="이퀄라이저">
                   <i data-lucide="sliders-horizontal" class="w-3.5 h-3.5"></i>
                   <span>EQ</span>
@@ -1615,10 +1615,59 @@
         } catch (e) {}
       }
 
-      function playTrackAt(idx) {
+      // Active playback context: tracks within a custom playlist vs full library
+      let activePlaylistContextId = null; // null | playlist.id
+
+      function getPlaylistTrackIndices(plId) {
+        const pl = customPlaylists.find((p) => p.id === plId);
+        if (!pl) return [];
+        const indices = [];
+        musicTracks.forEach((trk, idx) => {
+          if (pl.trackIds.includes(trk.id) || (trk.androidUri && pl.trackIds.includes(trk.androidUri))) {
+            indices.push(idx);
+          }
+        });
+        return indices;
+      }
+
+      function scrollActiveTrackAbovePlayer(trackId) {
+        const container = $('musicPlaylistContainer');
+        if (!container) return;
+        requestAnimationFrame(() => {
+          const targetId = trackId || (currentTrackIdx >= 0 && musicTracks[currentTrackIdx] ? musicTracks[currentTrackIdx].id : null);
+          if (!targetId) return;
+          const rows = Array.from(container.querySelectorAll('.music-track-row'));
+          const row = rows.find((el) => el.getAttribute('data-track-id') === String(targetId));
+          if (!row) return;
+          const rowHeight = row.offsetHeight || 56;
+          const desiredTop = Math.max(0, container.scrollHeight - container.clientHeight - rowHeight * 1.15);
+          const curRelTop = row.offsetTop - container.scrollTop;
+          const nearBottomOrHidden =
+            row.offsetTop < container.scrollTop ||
+            row.offsetTop + rowHeight > container.scrollTop + container.clientHeight - rowHeight * 0.5 ||
+            curRelTop > container.clientHeight - rowHeight * 1.6;
+          if (nearBottomOrHidden || row.offsetTop > desiredTop) {
+            const targetScroll = Math.min(
+              Math.max(0, row.offsetTop - Math.max(12, container.clientHeight - rowHeight * 2.2)),
+              Math.max(0, container.scrollHeight - container.clientHeight)
+            );
+            container.scrollTo({ top: targetScroll, behavior: 'smooth' });
+          }
+        });
+      }
+
+      function playTrackAt(idx, opts = {}) {
         if (idx < 0 || idx >= musicTracks.length) return;
         const track = musicTracks[idx];
         currentTrackIdx = idx;
+        if (opts.clearContext) {
+          activePlaylistContextId = null;
+        } else if (currentLibTab === 'playlists' && selectedPlaylistId) {
+          activePlaylistContextId = selectedPlaylistId;
+        } else if (activePlaylistContextId) {
+          const inCtx = getPlaylistTrackIndices(activePlaylistContextId);
+          if (!inCtx.includes(idx)) activePlaylistContextId = null;
+        }
         if (typeof incrementTrackPlayCount === 'function') incrementTrackPlayCount(track.id);
         if (track.androidUri && hasAndroidBridge() && window.ShiftAndroid.playUri) {
           try { playerAudio.pause(); } catch (e) {}
@@ -1661,6 +1710,9 @@
         saveMusicOrder();
         syncPlaylistToAndroid();
         renderPlaylist();
+        if (opts.scrollAbovePlayer) {
+          scrollActiveTrackAbovePlayer(track.id);
+        }
       }
 
       function playCurrentOrFirst() {
@@ -1669,7 +1721,7 @@
           return;
         }
         if (currentTrackIdx < 0 || currentTrackIdx >= musicTracks.length) {
-          playTrackAt(0);
+          playTrackAt(0, { scrollAbovePlayer: true });
         } else {
           const curTr = musicTracks[currentTrackIdx];
           if (curTr && curTr.androidUri && hasAndroidBridge() && window.ShiftAndroid.resumeNative) {
@@ -1698,29 +1750,65 @@
         drawVisualizer();
       }
 
-      function playNextTrack() {
+      function playNextTrack(isManual = false) {
         if (musicTracks.length === 0) return;
+        const ctxId = (currentLibTab === 'playlists' && selectedPlaylistId) ? selectedPlaylistId : activePlaylistContextId;
+        const plIndices = ctxId ? getPlaylistTrackIndices(ctxId) : [];
+
+        if (ctxId && plIndices.length > 0) {
+          const pos = plIndices.indexOf(currentTrackIdx);
+          if (isShuffle && plIndices.length > 1) {
+            const candidates = plIndices.filter((i) => i !== currentTrackIdx);
+            const picked = candidates[Math.floor(Math.random() * candidates.length)];
+            playTrackAt(picked, { scrollAbovePlayer: Boolean(isManual) });
+            return;
+          }
+          if (pos >= 0 && pos + 1 < plIndices.length) {
+            playTrackAt(plIndices[pos + 1], { scrollAbovePlayer: Boolean(isManual) });
+            return;
+          }
+          if (repeatMode === 'all') {
+            playTrackAt(plIndices[0], { scrollAbovePlayer: Boolean(isManual) });
+            return;
+          }
+          if (isManual) {
+            playTrackAt(plIndices[0], { scrollAbovePlayer: true });
+            return;
+          }
+          pauseMusic();
+          return;
+        }
+
         if (isShuffle && musicTracks.length > 1) {
           let next = currentTrackIdx;
           while (next === currentTrackIdx) next = Math.floor(Math.random() * musicTracks.length);
-          playTrackAt(next);
+          playTrackAt(next, { scrollAbovePlayer: Boolean(isManual) });
           return;
         }
         const nextIdx = currentTrackIdx + 1;
-        if (nextIdx < musicTracks.length) playTrackAt(nextIdx);
-        else if (repeatMode === 'all') playTrackAt(0);
+        if (nextIdx < musicTracks.length) playTrackAt(nextIdx, { scrollAbovePlayer: Boolean(isManual) });
+        else if (repeatMode === 'all') playTrackAt(0, { scrollAbovePlayer: Boolean(isManual) });
+        else if (isManual) playTrackAt(0, { scrollAbovePlayer: true });
         else { pauseMusic(); }
       }
 
-      function playPrevTrack() {
+      function playPrevTrack(isManual = false) {
         if (musicTracks.length === 0) return;
         if (playerAudio.currentTime > 3) {
           playerAudio.currentTime = 0;
           return;
         }
+        const ctxId = (currentLibTab === 'playlists' && selectedPlaylistId) ? selectedPlaylistId : activePlaylistContextId;
+        const plIndices = ctxId ? getPlaylistTrackIndices(ctxId) : [];
+        if (ctxId && plIndices.length > 0) {
+          const pos = plIndices.indexOf(currentTrackIdx);
+          const prevPos = pos > 0 ? pos - 1 : plIndices.length - 1;
+          playTrackAt(plIndices[prevPos], { scrollAbovePlayer: Boolean(isManual) });
+          return;
+        }
         const prevIdx = currentTrackIdx - 1;
-        if (prevIdx >= 0) playTrackAt(prevIdx);
-        else playTrackAt(musicTracks.length - 1);
+        if (prevIdx >= 0) playTrackAt(prevIdx, { scrollAbovePlayer: Boolean(isManual) });
+        else playTrackAt(musicTracks.length - 1, { scrollAbovePlayer: Boolean(isManual) });
       }
 
       const MUSIC_ORDER_KEY = 'shift4x2_music_order_v1';
@@ -2555,8 +2643,10 @@
         if (repeatMode === 'one') {
           playerAudio.currentTime = 0;
           playerAudio.play().catch(() => {});
+          scrollActiveTrackAbovePlayer();
         } else {
-          playNextTrack();
+          playNextTrack(false);
+          scrollActiveTrackAbovePlayer();
         }
       });
 
@@ -2761,8 +2851,8 @@
         if (isPlaying) pauseMusic();
         else playCurrentOrFirst();
       });
-      $('musicPrevBtn').addEventListener('click', playPrevTrack);
-      $('musicNextBtn').addEventListener('click', playNextTrack);
+      $('musicPrevBtn').addEventListener('click', () => playPrevTrack(true));
+      $('musicNextBtn').addEventListener('click', () => playNextTrack(true));
 
       let nativeDurationMs = 0;
       $('musicSeekBar').addEventListener('input', (e) => {
@@ -2808,6 +2898,7 @@
                   updatePlayPauseUI();
                   drawVisualizer();
                   renderPlaylist();
+                  if (isPlaying) scrollActiveTrackAbovePlayer(curTr.id);
                 }
               }
             }
@@ -3027,7 +3118,8 @@
             }
             return;
           }
-          playTrackAt(idx);
+          const shouldClearCtx = !(currentLibTab === 'playlists' && selectedPlaylistId);
+          playTrackAt(idx, { clearContext: shouldClearCtx });
           return;
         }
         const delBtn = e.target.closest('.del-track-btn');
@@ -3744,8 +3836,8 @@
       if ($('expTabLyricsBtn')) $('expTabLyricsBtn').addEventListener('click', () => setExpandedTab('lyrics'));
       if ($('expTwoLineLyricBox')) $('expTwoLineLyricBox').addEventListener('click', () => setExpandedTab('lyrics'));
       if ($('expPlayPauseBtn')) $('expPlayPauseBtn').addEventListener('click', () => $('musicPlayPauseBtn') && $('musicPlayPauseBtn').click());
-      if ($('expPrevBtn')) $('expPrevBtn').addEventListener('click', playPrevTrack);
-      if ($('expNextBtn')) $('expNextBtn').addEventListener('click', playNextTrack);
+      if ($('expPrevBtn')) $('expPrevBtn').addEventListener('click', () => playPrevTrack(true));
+      if ($('expNextBtn')) $('expNextBtn').addEventListener('click', () => playNextTrack(true));
       if ($('expShuffleBtn')) $('expShuffleBtn').addEventListener('click', () => { $('musicShuffleBtn') && $('musicShuffleBtn').click(); updateExpandedPlayerInfo(); });
       if ($('expRepeatBtn')) $('expRepeatBtn').addEventListener('click', () => { setRepeatModeValue(repeatMode === 'all' ? 'one' : repeatMode === 'one' ? 'none' : 'all'); updateExpandedPlayerInfo(); });
       if ($('expEqBtn')) $('expEqBtn').addEventListener('click', () => $('openEqModalBtn') && $('openEqModalBtn').click());
