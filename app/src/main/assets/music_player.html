@@ -47,7 +47,7 @@
 
     /* Light Skin Contrast Rules (v55) */
     #expandedPlayerModal.exp-skin-light { color: #0f172a; }
-    #expandedPlayerModal.exp-skin-light #expTrackTitle { color: #0f172a; }
+    #expandedPlayerModal.exp-skin-light #expTrackTitle { color: #0284c7; }
     #expandedPlayerModal.exp-skin-light #expTrackArtist,
     #expandedPlayerModal.exp-skin-light #expLyricNextLine { color: #475569; }
     #expandedPlayerModal.exp-skin-light #expLyricNext2Line { color: #64748b; }
@@ -653,7 +653,7 @@
 
       <!-- Track Title -->
       <div class="w-full max-w-md text-center px-3 space-y-0.5">
-        <h2 id="expTrackTitle" class="text-lg sm:text-xl font-extrabold text-white truncate">곡을 선택해 주세요</h2>
+        <h2 id="expTrackTitle" class="text-lg sm:text-xl font-extrabold text-sky-300 truncate">곡을 선택해 주세요</h2>
         <p id="expTrackArtist" class="text-xs text-slate-400 truncate"></p>
       </div>
     </div>
@@ -3240,7 +3240,8 @@
         { labels: { ko: '가 작게', en: 'Aa S', ja: 'あ 小', zh: '字 小' }, idleCls: 'text-[11px]', actCls: 'text-sm', miniCls: 'text-[11px]' },
         { labels: { ko: '가 보통', en: 'Aa M', ja: 'あ 中', zh: '字 中' }, idleCls: 'text-xs sm:text-sm', actCls: 'text-base sm:text-lg', miniCls: 'text-xs' },
         { labels: { ko: '가 크게', en: 'Aa L', ja: 'あ 大', zh: '字 大' }, idleCls: 'text-sm sm:text-base', actCls: 'text-lg sm:text-xl', miniCls: 'text-sm' },
-        { labels: { ko: '가 특대', en: 'Aa XL', ja: 'あ 特大', zh: '字 特大' }, idleCls: 'text-base sm:text-lg', actCls: 'text-xl sm:text-2xl', miniCls: 'text-base' }
+        { labels: { ko: '가 특대', en: 'Aa XL', ja: 'あ 特大', zh: '字 特大' }, idleCls: 'text-base sm:text-lg', actCls: 'text-xl sm:text-2xl', miniCls: 'text-base' },
+        { labels: { ko: '가 최대', en: 'Aa MAX', ja: 'あ 最大', zh: '字 最大' }, idleCls: 'text-lg sm:text-xl leading-relaxed', actCls: 'text-3xl sm:text-4xl leading-snug', miniCls: 'text-lg sm:text-xl leading-snug' }
       ];
       let lyricSizeIdx = Number(nativePrefGet(LYRIC_SIZE_KEY, '1'));
       if (isNaN(lyricSizeIdx) || lyricSizeIdx < 0 || lyricSizeIdx >= LYRIC_SIZE_PRESETS.length) lyricSizeIdx = 1;
