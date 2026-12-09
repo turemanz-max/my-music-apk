@@ -768,6 +768,25 @@
     </div>
   </div>
 
+  <!-- Auto Lyrics Picker Modal -->
+  <div id="autoLyricsModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/60 backdrop-blur-sm p-3 sm:p-4">
+    <div class="bg-white rounded-2xl max-w-md w-full shadow-2xl border border-slate-200 overflow-hidden flex flex-col max-h-[85vh]">
+      <div class="px-4 py-3 border-b border-slate-100 flex items-center justify-between gap-2 shrink-0">
+        <h3 id="autoLyricsModalTitle" class="text-sm font-bold text-slate-900">자동 자막 · 가사 선택</h3>
+        <button id="closeAutoLyricsBtn" type="button" class="p-1 rounded-lg hover:bg-slate-100 text-slate-500">
+          <i data-lucide="x" class="w-4 h-4"></i>
+        </button>
+      </div>
+      <div class="p-3 border-b border-slate-100 flex items-center gap-2 shrink-0">
+        <input id="autoLyricsQueryInput" type="text" placeholder="곡 제목이나 가수명을 입력하세요" class="flex-1 min-w-0 text-xs sm:text-sm rounded-xl border border-slate-200 px-3 py-2 focus:outline-none focus:ring-2 focus:ring-indigo-500 bg-white text-slate-900" />
+        <button id="autoLyricsSearchBtn" type="button" class="px-3.5 py-2 rounded-xl text-xs font-bold bg-indigo-600 text-white hover:bg-indigo-700 shrink-0 transition-colors">검색</button>
+      </div>
+      <div id="autoLyricsResults" class="flex-1 min-h-0 overflow-y-auto p-3 space-y-2 text-xs">
+        <p class="text-center text-slate-400 py-8">검색 중...</p>
+      </div>
+    </div>
+  </div>
+
   <!-- Toast Notification -->
   <div id="toastBox" class="fixed bottom-16 right-4 z-50 pointer-events-none opacity-0 transition-opacity duration-300">
     <div id="toastContent" class="bg-slate-900 text-white text-xs font-semibold px-4 py-2.5 rounded-xl shadow-lg flex items-center gap-2"></div>
@@ -3556,43 +3575,132 @@
           applyLyricSizeUI();
         });
       }
+      let autoLyricsCandidates = [];
+      let autoLyricsTargetTrack = null;
+
+      function closeAutoLyricsModal() {
+        if ($('autoLyricsModal')) {
+          $('autoLyricsModal').classList.add('hidden');
+          $('autoLyricsModal').classList.remove('flex');
+        }
+      }
+
+      async function searchAutoLyricsList(queryStr) {
+        const box = $('autoLyricsResults');
+        if (!box) return;
+        const q = (queryStr || '').trim();
+        if (!q) {
+          box.innerHTML = `<p class="text-center text-slate-400 py-8">${currentLang === 'en' ? 'Enter a song title or artist.' : currentLang === 'ja' ? '曲名またはアーティスト名を入力してください。' : currentLang === 'zh' ? '请输入歌曲名或歌手名。' : '곡 제목이나 가수명을 입력해 주세요.'}</p>`;
+          return;
+        }
+        box.innerHTML = `<p class="text-center text-indigo-500 font-semibold py-8">${currentLang === 'en' ? 'Searching...' : currentLang === 'ja' ? '検索中...' : currentLang === 'zh' ? '搜索中...' : '자막 검색 중...'}</p>`;
+        try {
+          const merged = [];
+          const seen = new Set();
+          const pushItems = (arr) => {
+            if (!Array.isArray(arr)) return;
+            arr.forEach((x) => {
+              if (!x || (!x.syncedLyrics && !x.plainLyrics)) return;
+              const uid = x.id || `${x.trackName}|${x.artistName}|${x.duration}`;
+              if (seen.has(uid)) return;
+              seen.add(uid);
+              merged.push(x);
+            });
+          };
+          const res = await fetch('https://lrclib.net/api/search?q=' + encodeURIComponent(q));
+          pushItems(await res.json());
+          if (q.includes(' - ') && merged.length < 5) {
+            const parts = q.split(' - ');
+            const res2 = await fetch('https://lrclib.net/api/search?track_name=' + encodeURIComponent(parts.slice(1).join(' ').trim()) + '&artist_name=' + encodeURIComponent(parts[0].trim()));
+            pushItems(await res2.json());
+          }
+          // Sort synced lyrics first
+          merged.sort((a, b) => (b.syncedLyrics ? 1 : 0) - (a.syncedLyrics ? 1 : 0));
+          autoLyricsCandidates = merged;
+          if (merged.length === 0) {
+            box.innerHTML = `<p class="text-center text-slate-400 py-8">${currentLang === 'en' ? 'No matching lyrics found. Try editing the search query above.' : currentLang === 'ja' ? '一致する歌詞が見つかりません。検索語を変更して再検索してください。' : currentLang === 'zh' ? '未找到匹配歌词，请修改上方搜索词重试。' : '검색 결과가 없습니다. 위 검색어에서 불필요한 단어를 지우고 다시 검색해 보세요.'}</p>`;
+            return;
+          }
+          const esc = (s) => String(s || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+          box.innerHTML = merged.map((item, idx) => {
+            const hasSync = Boolean(item.syncedLyrics);
+            const dur = item.duration ? `${Math.floor(item.duration / 60)}:${String(Math.floor(item.duration % 60)).padStart(2, '0')}` : '';
+            const rawPreview = (item.syncedLyrics || item.plainLyrics || '')
+              .replace(/\[\d{1,2}:\d{2}(?:[.:]\d{1,3})?\]/g, '')
+              .split(/\r?\n/).map((l) => l.trim()).filter(Boolean).slice(0, 2).join(' / ');
+            const badgeHtml = hasSync
+              ? `<span class="px-1.5 py-0.5 rounded bg-emerald-500/15 text-emerald-600 font-bold text-[10px] shrink-0">${currentLang === 'en' ? 'Synced' : currentLang === 'ja' ? '同期字幕' : currentLang === 'zh' ? '同步歌词' : '싱크 자막'}</span>`
+              : `<span class="px-1.5 py-0.5 rounded bg-slate-200 text-slate-600 font-semibold text-[10px] shrink-0">${currentLang === 'en' ? 'Plain' : currentLang === 'ja' ? '通常歌詞' : currentLang === 'zh' ? '纯歌词' : '일반 가사'}</span>`;
+            return `
+              <button type="button" data-lyric-pick-idx="${idx}" class="auto-lyric-pick-btn w-full text-left p-2.5 rounded-xl border border-slate-200 hover:border-indigo-400 hover:bg-indigo-50/40 transition-colors space-y-1">
+                <div class="flex items-center justify-between gap-2">
+                  <span class="font-bold text-slate-900 truncate">${esc(item.trackName || 'Unknown')}</span>
+                  <div class="flex items-center gap-1.5 shrink-0">
+                    ${dur ? `<span class="text-[10px] text-slate-400 tabular-nums">${dur}</span>` : ''}
+                    ${badgeHtml}
+                  </div>
+                </div>
+                <div class="text-[11px] text-slate-500 truncate">${esc(item.artistName || '')}${item.albumName ? ' · ' + esc(item.albumName) : ''}</div>
+                ${rawPreview ? `<div class="text-[11px] text-slate-400 truncate">${esc(rawPreview)}</div>` : ''}
+              </button>
+            `;
+          }).join('');
+        } catch (e) {
+          box.innerHTML = `<p class="text-center text-rose-500 py-8">${currentLang === 'en' ? 'Error searching lyrics.' : currentLang === 'ja' ? '歌詞検索中にエラーが発生しました。' : '자막 검색 중 오류가 발생했습니다.'}</p>`;
+        }
+      }
+
+      if ($('closeAutoLyricsBtn')) $('closeAutoLyricsBtn').addEventListener('click', closeAutoLyricsModal);
+      if ($('autoLyricsModal')) $('autoLyricsModal').addEventListener('click', (e) => { if (e.target === $('autoLyricsModal')) closeAutoLyricsModal(); });
+      if ($('autoLyricsSearchBtn')) $('autoLyricsSearchBtn').addEventListener('click', () => {
+        searchAutoLyricsList($('autoLyricsQueryInput') ? $('autoLyricsQueryInput').value : '');
+      });
+      if ($('autoLyricsQueryInput')) $('autoLyricsQueryInput').addEventListener('keydown', (e) => {
+        if (e.key === 'Enter') {
+          e.preventDefault();
+          searchAutoLyricsList($('autoLyricsQueryInput').value);
+        }
+      });
+      if ($('autoLyricsResults')) $('autoLyricsResults').addEventListener('click', (e) => {
+        const btn = e.target.closest('.auto-lyric-pick-btn');
+        if (!btn) return;
+        const idx = Number(btn.getAttribute('data-lyric-pick-idx'));
+        const hit = autoLyricsCandidates[idx];
+        const trk = autoLyricsTargetTrack || (currentTrackIdx >= 0 ? musicTracks[currentTrackIdx] : null);
+        if (!hit || !trk) return;
+        const lrcText = hit.syncedLyrics || hit.plainLyrics || '';
+        if (!lrcText) return;
+        trk.lyrics = lrcText;
+        const k = getTrackLyricsKey(trk);
+        if (k) { savedLyricsMap[k] = lrcText; saveLyricsMap(); }
+        if (typeof saveMusicTrackToDB === 'function') saveMusicTrackToDB(trk);
+        loadCurrentTrackLyrics();
+        closeAutoLyricsModal();
+        showToast(hit.syncedLyrics
+          ? (currentLang === 'en' ? 'Synced lyrics applied!' : currentLang === 'ja' ? '同期字幕を適用しました！' : '싱크 자막이 적용되었습니다!')
+          : (currentLang === 'en' ? 'Lyrics applied!' : currentLang === 'ja' ? '歌詞を適用しました！' : '가사가 적용되었습니다!'));
+      });
+
       if ($('expAutoLyricsBtn')) {
-        $('expAutoLyricsBtn').addEventListener('click', async () => {
+        $('expAutoLyricsBtn').addEventListener('click', () => {
           const trk = currentTrackIdx >= 0 ? musicTracks[currentTrackIdx] : null;
           if (!trk) { showToast('먼저 곡을 선택해 주세요.'); return; }
-          const btn = $('expAutoLyricsBtn');
-          const orig = btn.textContent;
-          btn.textContent = '검색중...';
-          btn.disabled = true;
-          try {
-            const clean = (trk.name || '')
-              .replace(/\[[^\]]*\]|\([^)]*\)|lyrics|han_rom_eng|가사|클린 음원 버전|\.(mp3|m4a|wav|flac)/gi, ' ')
-              .replace(/\s+/g, ' ').trim() || trk.name;
-            const res = await fetch('https://lrclib.net/api/search?q=' + encodeURIComponent(clean));
-            const list = await res.json();
-            let hit = Array.isArray(list) ? (list.find((x) => x && x.syncedLyrics) || list.find((x) => x && x.plainLyrics)) : null;
-            if (!hit && clean.includes(' - ')) {
-              const parts = clean.split(' - ');
-              const res2 = await fetch('https://lrclib.net/api/search?track_name=' + encodeURIComponent(parts[1].trim()) + '&artist_name=' + encodeURIComponent(parts[0].trim()));
-              const list2 = await res2.json();
-              hit = Array.isArray(list2) ? (list2.find((x) => x && x.syncedLyrics) || list2.find((x) => x && x.plainLyrics)) : null;
-            }
-            const lrcText = hit ? (hit.syncedLyrics || hit.plainLyrics || '') : '';
-            if (lrcText) {
-              trk.lyrics = lrcText;
-              const k = getTrackLyricsKey(trk);
-              if (k) { savedLyricsMap[k] = lrcText; saveLyricsMap(); }
-              loadCurrentTrackLyrics();
-              showToast(hit.syncedLyrics ? '싱크 자막을 자동으로 불러왔습니다!' : '가사를 자동으로 불러왔습니다!');
-            } else {
-              showToast('자동 자막을 찾지 못했습니다. 🔍 검색을 이용해 보세요.');
-            }
-          } catch (e) {
-            showToast('자막 검색 중 오류가 발생했습니다.');
-          } finally {
-            btn.textContent = orig;
-            btn.disabled = false;
+          autoLyricsTargetTrack = trk;
+          const clean = (trk.name || '')
+            .replace(/\[[^\]]*\]|\([^)]*\)|lyrics|han_rom_eng|가사|클린 음원 버전|\.(mp3|m4a|wav|flac)/gi, ' ')
+            .replace(/\s+/g, ' ').trim() || trk.name;
+          if ($('autoLyricsModalTitle')) {
+            $('autoLyricsModalTitle').textContent = currentLang === 'en' ? 'Select Auto Lyrics' : currentLang === 'ja' ? '自動字幕・歌詞を選択' : currentLang === 'zh' ? '选择自动歌词' : '자동 자막 · 가사 선택';
           }
+          if ($('autoLyricsSearchBtn')) {
+            $('autoLyricsSearchBtn').textContent = currentLang === 'en' ? 'Search' : currentLang === 'ja' ? '検索' : currentLang === 'zh' ? '搜索' : '검색';
+          }
+          if ($('autoLyricsQueryInput')) $('autoLyricsQueryInput').value = clean;
+          if ($('autoLyricsModal')) {
+            $('autoLyricsModal').classList.remove('hidden');
+            $('autoLyricsModal').classList.add('flex');
+          }
+          searchAutoLyricsList(clean);
         });
       }
       if ($('openLyricsEditBtn')) {
