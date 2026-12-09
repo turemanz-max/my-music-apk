@@ -116,7 +116,6 @@ class MusicPlaybackService : Service() {
         private set
     var repeatMode: String = "all"
     var autoAdvanceLocked: Boolean = false
-        private set
     var onStateChanged: (() -> Unit)? = null
 
     private val mediaCallback = object : MediaSessionCompat.Callback() {
