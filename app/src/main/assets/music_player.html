@@ -3663,6 +3663,35 @@
           $('expandedPlayerModal').classList.remove('flex');
         }
       }
+      // Swipe any direction (up, down, left, right, diagonal) on expanded player to minimize
+      (function attachExpandedSwipeDismiss() {
+        const modal = $('expandedPlayerModal');
+        if (!modal) return;
+        let startX = 0, startY = 0, tracking = false;
+        const SWIPE_THRESHOLD_PX = 68;
+        modal.addEventListener('touchstart', (e) => {
+          if (!e.touches || e.touches.length !== 1) { tracking = false; return; }
+          const t = e.target;
+          // Ignore interactive controls & scrollable lyrics/lists so sliders and scrolling work normally
+          if (t && t.closest && t.closest('input[type="range"], button, textarea, select, [data-no-swipe="true"]')) {
+            tracking = false;
+            return;
+          }
+          startX = e.touches[0].clientX;
+          startY = e.touches[0].clientY;
+          tracking = true;
+        }, { passive: true });
+        modal.addEventListener('touchend', (e) => {
+          if (!tracking || !e.changedTouches || !e.changedTouches.length) return;
+          tracking = false;
+          const dx = e.changedTouches[0].clientX - startX;
+          const dy = e.changedTouches[0].clientY - startY;
+          if (Math.hypot(dx, dy) >= SWIPE_THRESHOLD_PX) {
+            closeExpandedPlayer();
+          }
+        }, { passive: true });
+        modal.addEventListener('touchcancel', () => { tracking = false; }, { passive: true });
+      })();
       if ($('nowPlayingHeaderTap')) $('nowPlayingHeaderTap').addEventListener('click', () => openExpandedPlayer('visual'));
       if ($('nowPlayingVisualizer')) $('nowPlayingVisualizer').addEventListener('click', () => openExpandedPlayer('visual'));
       if ($('expDiscSpin')) $('expDiscSpin').addEventListener('click', closeExpandedPlayer);
