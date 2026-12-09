@@ -658,19 +658,19 @@
       </div>
     </div>
 
-    <!-- Lyrics Stage (Subtitle Tab) -->
+    <!-- Lyrics Stage (Subtitle Tab - 2-Row Clean Header) -->
     <div id="expLyricsStage" class="relative z-10 hidden flex-1 min-h-0 flex-col gap-2 py-2 max-w-md w-full mx-auto">
-      <div class="flex items-center justify-between gap-2 px-1 shrink-0">
-        <div class="min-w-0">
-          <div id="expLyricsTitle" class="text-xs font-bold text-white truncate"></div>
-          <div id="expLyricsHintTxt" class="text-[10px] text-slate-400">타임스탬프 줄을 누르면 해당 위치로 이동</div>
+      <div class="px-1 space-y-1.5 shrink-0">
+        <div class="flex items-center justify-between gap-2 min-w-0">
+          <div id="expLyricsTitle" class="text-xs font-extrabold text-white truncate flex-1 min-w-0"></div>
+          <div id="expLyricsHintTxt" class="text-[10px] text-slate-400 shrink-0 whitespace-nowrap">타임스탬프 줄을 누르면 이동</div>
         </div>
-        <div class="flex items-center gap-1 shrink-0">
-          <button id="expLyricSizeBtn" type="button" class="px-2 py-1 rounded-lg text-[11px] font-bold bg-white/10 hover:bg-white/20 text-slate-200 whitespace-nowrap" title="자막 글자 크기 변경">가 보통</button>
-          <button id="expAutoLyricsBtn" type="button" class="px-2 py-1 rounded-lg text-[11px] font-bold bg-cyan-500/20 border border-cyan-400/40 hover:bg-cyan-500/30 text-cyan-300 whitespace-nowrap">✨ 자동</button>
-          <button id="expSearchLyricsBtn" type="button" class="px-2 py-1 rounded-lg text-[11px] font-bold bg-white/10 hover:bg-white/20 text-amber-300 whitespace-nowrap">🔍 검색</button>
-          <button id="expLoadSubBtn2" type="button" class="px-2 py-1 rounded-lg text-[11px] font-bold bg-white/10 hover:bg-white/20 text-lime-300 whitespace-nowrap">📄 .LRC</button>
-          <button id="openLyricsEditBtn" type="button" class="px-2 py-1 rounded-lg text-[11px] font-bold bg-indigo-600 hover:bg-indigo-500 text-white whitespace-nowrap">✏️ 입력</button>
+        <div class="grid grid-cols-5 gap-1">
+          <button id="expLyricSizeBtn" type="button" class="py-1.5 px-1 rounded-lg text-[11px] font-bold bg-white/10 hover:bg-white/20 text-slate-200 whitespace-nowrap text-center" title="자막 글자 크기 변경">가 보통</button>
+          <button id="expAutoLyricsBtn" type="button" class="py-1.5 px-1 rounded-lg text-[11px] font-bold bg-cyan-500/20 border border-cyan-400/40 hover:bg-cyan-500/30 text-cyan-300 whitespace-nowrap text-center">✨ 자동</button>
+          <button id="expSearchLyricsBtn" type="button" class="py-1.5 px-1 rounded-lg text-[11px] font-bold bg-white/10 hover:bg-white/20 text-amber-300 whitespace-nowrap text-center">🔍 검색</button>
+          <button id="expLoadSubBtn2" type="button" class="py-1.5 px-1 rounded-lg text-[11px] font-bold bg-white/10 hover:bg-white/20 text-lime-300 whitespace-nowrap text-center">📄 .LRC</button>
+          <button id="openLyricsEditBtn" type="button" class="py-1.5 px-1 rounded-lg text-[11px] font-bold bg-indigo-600 hover:bg-indigo-500 text-white whitespace-nowrap text-center">✏️ 입력</button>
         </div>
       </div>
       <div id="lyricsDisplayBox" class="flex-1 min-h-0 overflow-y-auto rounded-2xl bg-black/35 border border-white/10 p-4 text-center space-y-1.5">
@@ -3670,7 +3670,19 @@
         if (!modal) return;
         let startX = 0, startY = 0, tracking = false;
         const SWIPE_THRESHOLD_PX = 68;
+        const isSyncModalOpen = () => {
+          const editModal = $('lyricsEditModal');
+          const lyricsStage = $('expLyricsStage');
+          const listStage = $('expListStage');
+          return Boolean(
+            isTapSyncMode ||
+            (editModal && !editModal.classList.contains('hidden')) ||
+            (lyricsStage && !lyricsStage.classList.contains('hidden')) ||
+            (listStage && !listStage.classList.contains('hidden'))
+          );
+        };
         modal.addEventListener('touchstart', (e) => {
+          if (isSyncModalOpen()) { tracking = false; return; }
           if (!e.touches || e.touches.length !== 1) { tracking = false; return; }
           const t = e.target;
           // Ignore interactive controls & scrollable lyrics/lists so sliders and scrolling work normally
@@ -3683,7 +3695,10 @@
           tracking = true;
         }, { passive: true });
         modal.addEventListener('touchend', (e) => {
-          if (!tracking || !e.changedTouches || !e.changedTouches.length) return;
+          if (!tracking || isSyncModalOpen() || !e.changedTouches || !e.changedTouches.length) {
+            tracking = false;
+            return;
+          }
           tracking = false;
           const dx = e.changedTouches[0].clientX - startX;
           const dy = e.changedTouches[0].clientY - startY;
@@ -4567,12 +4582,12 @@
           title: 'OnSound Music 소개 · 사용법',
           ok: '확인',
           introTitle: '앱 소개',
-          introDesc: 'OnSound Music은 내 폰의 음악을 깔끔하게 정리하고, 15밴드 프로 이퀄라이저·실시간 자막 싱크·블루투스 자동 재생까지 한곳에서 즐길 수 있는 다크 최적화 음악 플레이어입니다.',
+          introDesc: 'OnSound Music은 내 폰의 음악을 깔끔하게 정리하고, 15밴드 프로 이퀄라이저·실시간 3줄 자막 싱크·블루투스 자동 재생까지 한곳에서 즐길 수 있는 다크 최적화 음악 플레이어입니다.',
           guideTitle: '간략 사용법',
           steps: [
             '1. 음악 추가: 목록 우측 [추가] 버튼으로 음악 파일을 고르거나 폰 내 음악을 자동 스캔하세요.',
             '2. 곡별 메뉴 (⋮): 각 노래 오른쪽 점 세개(⋮)를 누르면 즐겨찾기(♡), 이름 변경, 바로 다음에 재생, 플레이리스트 추가, 현재 곡 유튜브 검색, 목록 삭제를 할 수 있습니다.',
-            '3. 큰 화면 열기: 하단 앨범 이미지나 곡 제목을 누르면 큰 화면이 열립니다. 좌측 상단 [목록] 버튼으로 재생 목록을 바로 보고, [EQ]로 음질을 조절할 수 있습니다.',
+            '3. 큰 화면 열기 & 슬라이드 축소: 하단 앨범 이미지나 곡 제목을 누르면 큰 화면이 열립니다. 비주얼 화면에서 상하좌우·대각선 어느 방향으로든 슬라이드하거나 가운데 디스크를 누르면 작은 창으로 돌아갑니다. 좌측 상단 [목록] 버튼으로 재생 목록을 바로 볼 수 있습니다.',
             '4. 음질 & 반복: 하단 [EQ]로 15밴드 이퀄라이저를 조절하고, 셔플·전체반복·1곡반복·반복끔을 바로 전환하세요.',
             '5. 상단 도구 (▼): 탭 줄 오른쪽 ▼ 버튼을 누르면 한·영·일 언어 전환, 다크/밝은 화면, 블루투스 자동 재생, 유튜브 바로가기를 열 수 있습니다.'
           ],
@@ -4587,8 +4602,8 @@
               desc: '상단 도구(▼)의 [유튜브] 버튼으로 유튜브를 바로 열 수 있으며, 곡별 메뉴(⋮)에서 해당 곡 제목으로 유튜브 검색 결과를 즉시 찾아볼 수 있습니다.'
             },
             {
-              name: '자막 찾기 및 싱크 맞추기',
-              desc: '큰 화면의 [가사 · 자막] 탭에서 ① [✨ 자동]으로 온라인 싱크 자막/일반 가사를 검색해 후보 중 고르거나, ② [🔍 검색]으로 직접 찾고, ③ [.LRC] 버튼으로 기기 내 .lrc/.srt 파일을 불러올 수 있습니다. 싱크가 어긋나면 [✏️ 입력]을 열어 재생바(-5s/-1s/⏯/+1s/+5s), 전체 시간 보정(-2s~+2s), 줄별 탭 싱크(⏱ 이 줄 시간 찍기 / ↺ 시간 지우기)로 정확하게 맞출 수 있습니다. 상단 [자막] 체크박스를 켜면 비주얼 화면에도 실시간 2줄 자막이 표시됩니다.'
+              name: '자막 찾기 & 자동·수동 싱크 맞추기',
+              desc: '큰 화면의 [가사 · 자막] 탭에서 ① [✨ 자동]으로 온라인 싱크 자막/일반 가사를 검색해 후보 중 고르거나, ② [🔍 검색]으로 직접 찾고, ③ [.LRC] 버튼으로 기기 내 .lrc/.srt 파일을 불러올 수 있습니다. [✏️ 입력] 창에서는 상단 [⚡ 자동 싱크] 버튼으로 저장된 가사 문서에 온라인 타임스탬프 또는 곡 길이·글자 수 비례 시간을 자동 생성할 수 있으며, 재생바(-5s/-1s/⏯/+1s/+5s), 전체 싱크 이동(-2s~+2s), [⏱ 탭 싱크 모드](줄별 시간 찍기 / 시간 지우기)로 미세 조정이 가능합니다. (가사 펼침·싱크 편집 중에는 슬라이드 화면 축소가 잠깁니다.) 하단 [자막] 체크박스를 켜면 비주얼 화면에 실시간 3줄 자막이 표시됩니다.'
             }
           ]
         },
@@ -4597,12 +4612,12 @@
           title: 'About OnSound Music · Guide',
           ok: 'OK',
           introTitle: 'About',
-          introDesc: 'OnSound Music is a dark-optimized music player featuring a 15-band Pro Equalizer, live synced lyrics, custom playlists, and Bluetooth auto-play.',
+          introDesc: 'OnSound Music is a dark-optimized music player featuring a 15-band Pro Equalizer, live 3-line synced lyrics, custom playlists, and Bluetooth auto-play.',
           guideTitle: 'Quick Guide',
           steps: [
             '1. Add Music: Tap [Add] on the list bar to pick audio files or auto-scan your device.',
             '2. Track Menu (⋮): Tap ⋮ on any song to favorite (♡), rename, play next, add to playlist, search on YouTube, or remove from the player.',
-            '3. Expanded Player: Tap the bottom mini-player to open full view. Use [List] to browse tracks or [EQ] for sound tuning.',
+            '3. Expanded Player & Swipe Minimize: Tap the bottom mini-player to open full view. Swipe in any direction (up, down, left, right, or diagonal) on the visual screen or tap the center disc to return to the mini-player. Use [List] at top-left to browse tracks.',
             '4. EQ & Playback Modes: Open [EQ] for 15-band sound tuning and switch Shuffle, Repeat All, Repeat 1, or Repeat Off in one tap.',
             '5. Top Tools (▼): Tap ▼ on the right of the tabs row to switch language (KO/EN/JA), theme, Bluetooth auto-play, or open YouTube.'
           ],
@@ -4614,11 +4629,11 @@
             },
             {
               name: 'YouTube Shortcut & Track Search',
-              desc: 'Use [YouTube] in Top Tools (▼) to launch YouTube anytime, or open any song\'s menu (⋮) to search that track directly on YouTube.'
+              desc: 'Use [YouTube] in Top Tools (▼) to launch YouTube anytime, or open any song's menu (⋮) to search that track directly on YouTube.'
             },
             {
-              name: 'Lyrics Search & Sync',
-              desc: 'In Expanded Player → [Lyrics · Subs], tap [✨ Auto] to fetch synced/plain lyrics and pick from candidates, [🔍 Search] to look up manually, or [.LRC] to load local .lrc/.srt files. To adjust timing, tap [✏️ Edit] and use the seek controls (-5s/-1s/⏯/+1s/+5s), global offset (-2s to +2s), or line-by-line Tap Sync (⏱ Stamp / ↺ Clear Time). Toggle [Subs] on the top bar to show/hide 2-line live subtitles on the visual screen.'
+              name: 'Lyrics Search & Auto/Manual Sync',
+              desc: 'In Expanded Player → [Lyrics · Sub], tap [✨ Auto] to fetch synced/plain lyrics, [🔍 Search] to look up manually, or [.LRC] to load local .lrc/.srt files. In [✏️ Edit], tap [⚡ 자동 싱크] to auto-apply online timestamps or generate smart duration-proportional timing for saved lyrics, then fine-tune using seek controls (-5s/-1s/⏯/+1s/+5s), global offset (-2s to +2s), or [⏱ Tap Sync Mode]. (Swipe-to-minimize is locked while viewing full lyrics or editing sync.) Toggle [Sub] at the bottom to show/hide 3-line live subtitles on the visual screen.'
             }
           ]
         },
@@ -4627,12 +4642,12 @@
           title: 'OnSound Music 紹介・使い方',
           ok: '確認',
           introTitle: 'アプリ紹介',
-          introDesc: 'OnSound Musicは、15バンドEQ・リアルタイム歌詞字幕シンク・Bluetooth自動再生に対応したシンプルで快適な音楽プレーヤーです。',
+          introDesc: 'OnSound Musicは、15バンドEQ・リアルタイム3行歌詞字幕シンク・Bluetooth自動再生に対応したシンプルで快適な音楽プレーヤーです。',
           guideTitle: 'かんたん使い方',
           steps: [
             '1. 音楽を追加: リスト右側の [追加] ボタンから音楽ファイルを選択、または端末内を自動スキャンします。',
             '2. 曲メニュー (⋮): 各曲の右端 ⋮ を押すと、お気に入り(♡)・曲名変更・次に再生・プレイリスト追加・YouTube検索・リスト削除が使えます。',
-            '3. 拡大画面を開く: 下部のミニプレーヤーをタップすると拡大画面が開きます。左上の [リスト] で曲一覧を表示できます。',
+            '3. 拡大画面 & スライド縮小: 下部のミニプレーヤーをタップすると拡大画面が開きます。ビジュアル画面で上下左右・斜めどの方向にスライドするか中央ディスクをタップするとミニ画面に戻ります。左上の [リスト] で曲一覧を表示できます。',
             '4. 音質 & リピート: 下部の [EQ] で15バンド音質調整、シャッフル・全曲リピート・1曲リピート・リピートOFFを切り替えられます。',
             '5. 上部ツール (▼): タブ行右端の ▼ を押すと、言語切替（韓・英・日）、ダーク/ライト切替、Bluetooth自動再生、YouTube起動が開きます。'
           ],
@@ -4647,8 +4662,8 @@
               desc: '上部ツール(▼)の [YouTube] からすぐ開けるほか、各曲メニュー(⋮)からその曲名をYouTubeで直接検索できます。'
             },
             {
-              name: '歌詞・字幕検索とシンク調整',
-              desc: '拡大画面の [歌詞・字幕] タブで ① [✨ 自動] から同期歌詞候補を選んで適用、② [🔍 検索] で検索、③ [.LRC] で端末内の .lrc/.srt ファイルを読込できます。ズレがある場合は [✏️ 入力] から再生バー(-5s/-1s/⏯/+1s/+5s)・全体オフセット(-2s〜+2s)・行ごとのタップ同期(⏱ この行の時間を記録 / ↺ 時間消去)で微調整できます。上部の [字幕] チェックでビジュアル画面に2行字幕を表示できます。'
+              name: '歌詞・字幕検索と自動・手動シンク調整',
+              desc: '拡大画面の [歌詞・字幕] タブで ① [✨ 自動] から同期歌詞候補を選んで適用、② [🔍 検索] で検索、③ [.LRC] で端末内の .lrc/.srt ファイルを読込できます。[✏️ 入力] 画面では上部の [⚡ 자동 싱크] で保存済み歌詞にオンライン同期時間または曲長・文字数比率のタイムスタンプを自動生成でき、再生バー(-5s/-1s/⏯/+1s/+5s)・全体オフセット(-2s〜+2s)・[⏱ タップ同期モード] で微調整できます。（歌詞全表示・同期編集中はスライド縮小がロックされます。）下部の [字幕] チェックでビジュアル画面に3行字幕を表示できます。'
             }
           ]
         },
@@ -4657,12 +4672,12 @@
           title: 'OnSound Music 简介与使用说明',
           ok: '确定',
           introTitle: '应用简介',
-          introDesc: 'OnSound Music 是一款专为深色模式优化的轻量音乐播放器，支持 15 段专业均衡器、实时歌词字幕同步与蓝牙自动播放。',
+          introDesc: 'OnSound Music 是一款专为深色模式优化的轻量音乐播放器，支持 15 段专业均衡器、实时 3 行歌词字幕同步与蓝牙自动播放。',
           guideTitle: '快速上手',
           steps: [
             '1. 添加音乐：点击列表右侧 [添加] 选择音频文件或自动扫描本机音乐。',
             '2. 单曲菜单 (⋮)：点击每首歌右侧 ⋮ 可收藏(♡)、重命名、下一首播放、加入歌单、搜索 YouTube 或移除。',
-            '3. 打开大屏：点击底部迷你播放器进入大屏，可通过左上角 [列表] 快速查看歌曲。',
+            '3. 打开大屏与滑动缩小：点击底部迷你播放器进入大屏，在视觉界面向上下左右或斜向滑动，或点击中央圆盘即可缩回迷你窗口；左上角 [列表] 可快速查看歌曲。',
             '4. 音效与循环：点击 [EQ] 调节 15 段音效，一键切换随机播放与各种循环模式。',
             '5. 顶部工具 (▼)：点击标签行右侧 ▼ 可切换语言、深浅主题、蓝牙自动播放与 YouTube。'
           ],
@@ -4677,8 +4692,8 @@
               desc: '可通过顶部工具(▼)中的 [YouTube] 快速打开，也可在单曲菜单(⋮)中直接搜索当前歌曲。'
             },
             {
-              name: '字幕查找与时间同步',
-              desc: '在大屏 [歌词·字幕] 标签页中，可通过 [✨ 自动] 搜索并选择在线同步歌词、[🔍 搜索] 手动查找，或点击 [.LRC] 导入本地 .lrc/.srt 字幕。若时间有偏差，点 [✏️ 输入] 可用进度微调(-5s/-1s/⏯/+1s/+5s)、全局偏移(-2s~+2s)或逐行点击打点(⏱ 标记时间 / ↺ 清除时间)校准；勾选顶部 [字幕] 可在视觉界面实时显示双行字幕。'
+              name: '字幕查找与自动/手动时间同步',
+              desc: '在大屏 [歌词·字幕] 标签页中，可通过 [✨ 自动] 搜索并选择在线同步歌词、[🔍 搜索] 手动查找，或点击 [.LRC] 导入本地 .lrc/.srt 字幕。在 [✏️ 编辑] 窗口点击顶部 [⚡ 자동 싱크] 可为已保存歌词自动匹配在线时间轴或按曲长字数比例生成时间点，并支持进度微调(-5s/-1s/⏯/+1s/+5s)、全局偏移(-2s~+2s)与 [⏱ 点击打点模式] 精细校准（展开歌词或编辑同步时已锁定滑动缩小）。勾选底部 [字幕] 可在视觉界面实时显示 3 行字幕。'
             }
           ]
         }
