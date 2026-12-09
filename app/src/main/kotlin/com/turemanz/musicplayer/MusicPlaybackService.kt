@@ -115,6 +115,7 @@ class MusicPlaybackService : Service() {
     var shuffleEnabled: Boolean = false
         private set
     var repeatMode: String = "all"
+    var autoAdvanceLocked: Boolean = false
         private set
     var onStateChanged: (() -> Unit)? = null
 
@@ -480,6 +481,11 @@ class MusicPlaybackService : Service() {
 
     private fun onTrackCompleted() {
         if (tracks.isEmpty()) return
+        if (autoAdvanceLocked) {
+            pauseTrack()
+            seekToMs(0)
+            return
+        }
         when (repeatMode) {
             "one" -> {
                 try {

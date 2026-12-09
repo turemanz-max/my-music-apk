@@ -741,7 +741,7 @@
       <div class="p-3.5 sm:p-4 space-y-2.5 flex-1 min-h-0 flex flex-col overflow-y-auto">
         <!-- Playback & Fine Seek Bar -->
         <div class="flex items-center justify-between gap-1 bg-slate-50 border border-slate-200 rounded-xl px-2.5 py-1.5">
-          <span class="text-[11px] font-semibold text-slate-600 shrink-0"><strong id="lyricsSyncCurTime" class="text-indigo-600 tabular-nums">00:00</strong></span>
+          <span class="text-[11px] font-semibold text-slate-600 shrink-0 tabular-nums"><strong id="lyricsSyncCurTime" class="text-indigo-600">00:00</strong><span id="lyricsSyncRemTime" class="text-slate-400 font-medium"> / --:--</span></span>
           <div class="flex items-center gap-1 flex-wrap justify-end">
             <button type="button" data-sync-seek="-5" class="lyric-seek-btn px-2 py-1 rounded-lg text-[10px] font-bold bg-white border border-slate-200 text-slate-700 hover:bg-slate-100 active:scale-95">-5s</button>
             <button id="lyricSyncRewindBtn" type="button" data-sync-seek="-1" class="lyric-seek-btn px-2 py-1 rounded-lg text-[10px] font-bold bg-white border border-slate-200 text-slate-700 hover:bg-slate-100 active:scale-95">-1s</button>
@@ -2545,6 +2545,12 @@
       });
 
       playerAudio.addEventListener('ended', () => {
+        if (isTapSyncMode) {
+          playerAudio.pause();
+          playerAudio.currentTime = 0;
+          updatePlayPauseUI();
+          return;
+        }
         if (repeatMode === 'one') {
           playerAudio.currentTime = 0;
           playerAudio.play().catch(() => {});
@@ -3956,6 +3962,9 @@
 
       function setTapSyncMode(active) {
         isTapSyncMode = !!active;
+        if (hasAndroidBridge() && window.ShiftAndroid.setAutoAdvanceLocked) {
+          try { window.ShiftAndroid.setAutoAdvanceLocked(isTapSyncMode); } catch (e) {}
+        }
         if ($('lyricsTextModeWrap')) {
           $('lyricsTextModeWrap').classList.toggle('hidden', isTapSyncMode);
           $('lyricsTextModeWrap').classList.toggle('flex', !isTapSyncMode);
@@ -4123,9 +4132,30 @@
         }
         return playerAudio.currentTime || 0;
       }
+      function getNowDurationSec() {
+        if (hasAndroidBridge() && window.ShiftAndroid.getPlaybackStatus) {
+          try {
+            const st = JSON.parse(window.ShiftAndroid.getPlaybackStatus() || '{}');
+            if (typeof st.durationMs === 'number' && st.durationMs > 0) return st.durationMs / 1000;
+          } catch (e) {}
+        }
+        if (isFinite(playerAudio.duration) && playerAudio.duration > 0) return playerAudio.duration;
+        const trk = (currentTrackIdx >= 0 && musicTracks[currentTrackIdx]) ? musicTracks[currentTrackIdx] : null;
+        return (trk && typeof trk.durationSec === 'number' && trk.durationSec > 0) ? trk.durationSec : 0;
+      }
+      function updateLyricsSyncTimeUI() {
+        if (!$('lyricsSyncCurTime')) return;
+        const cur = getNowPlaybackSec();
+        const dur = getNowDurationSec();
+        $('lyricsSyncCurTime').textContent = formatTrackSec(cur);
+        if ($('lyricsSyncRemTime')) {
+          const rem = dur > 0 ? Math.max(0, dur - cur) : 0;
+          $('lyricsSyncRemTime').textContent = dur > 0 ? ` / -${formatTrackSec(rem)}` : ' / --:--';
+        }
+      }
       setInterval(() => {
-        if ($('lyricsEditModal') && !$('lyricsEditModal').classList.contains('hidden') && $('lyricsSyncCurTime')) {
-          $('lyricsSyncCurTime').textContent = formatTrackSec(getNowPlaybackSec());
+        if ($('lyricsEditModal') && !$('lyricsEditModal').classList.contains('hidden')) {
+          updateLyricsSyncTimeUI();
         }
       }, 300);
       if ($('stampLyricTimeBtn')) {

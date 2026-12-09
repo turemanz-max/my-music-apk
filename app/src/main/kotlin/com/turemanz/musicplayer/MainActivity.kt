@@ -272,6 +272,11 @@ class MainActivity : AppCompatActivity() {
         }
 
         @JavascriptInterface
+        fun setAutoAdvanceLocked(locked: Boolean) {
+            musicService?.autoAdvanceLocked = locked
+        }
+
+        @JavascriptInterface
         fun setNativeVolume(vol: Float) {
             musicService?.setPlayerVolume(vol)
         }
