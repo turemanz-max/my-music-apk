@@ -119,7 +119,51 @@ class MainActivity : AppCompatActivity() {
         return list
     }
 
+    private val artCache = HashMap<String, String>()
+
     inner class ShiftAndroidBridge {
+        @JavascriptInterface
+        fun getTrackArtBase64(uriStr: String): String {
+            if (uriStr.isBlank()) return ""
+            artCache[uriStr]?.let { return it }
+            return try {
+                val trackUri = Uri.parse(uriStr)
+                var bmp: android.graphics.Bitmap? = null
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+                    try {
+                        bmp = contentResolver.loadThumbnail(trackUri, android.util.Size(128, 128), null)
+                    } catch (_: Exception) {}
+                }
+                if (bmp == null) {
+                    val mmr = android.media.MediaMetadataRetriever()
+                    try {
+                        mmr.setDataSource(this@MainActivity, trackUri)
+                        val pic = mmr.embeddedPicture
+                        if (pic != null && pic.isNotEmpty()) {
+                            bmp = android.graphics.BitmapFactory.decodeByteArray(pic, 0, pic.size)
+                        }
+                    } catch (_: Exception) {
+                    } finally {
+                        try { mmr.release() } catch (_: Exception) {}
+                    }
+                }
+                if (bmp != null) {
+                    val scaled = android.graphics.Bitmap.createScaledBitmap(bmp, 96, 96, true)
+                    val baos = java.io.ByteArrayOutputStream()
+                    scaled.compress(android.graphics.Bitmap.CompressFormat.JPEG, 78, baos)
+                    if (scaled != bmp) scaled.recycle()
+                    bmp.recycle()
+                    val out = "data:image/jpeg;base64," + android.util.Base64.encodeToString(baos.toByteArray(), android.util.Base64.NO_WRAP)
+                    artCache[uriStr] = out
+                    out
+                } else {
+                    artCache[uriStr] = ""
+                    ""
+                }
+            } catch (_: Exception) {
+                ""
+            }
+        }
         @JavascriptInterface
         fun scanDeviceMusic(): String {
             val audioPerm = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
@@ -285,8 +329,9 @@ class MainActivity : AppCompatActivity() {
                     this@MainActivity.filePathCallback = filePathCallback
                     return try {
                         val accept = fileChooserParams?.acceptTypes?.joinToString(",")?.lowercase() ?: ""
-                        val isImage = accept.contains("image")
-                        val isLyrics = accept.contains(".lrc") || accept.contains(".srt") || accept.contains("text")
+                        val isAudio = accept.contains("audio") || accept.isBlank()
+                        val isImage = !isAudio && accept.contains("image")
+                        val isLyrics = !isAudio && !isImage && (accept.contains(".lrc") || accept.contains(".srt") || accept.contains("text"))
                         val intent = Intent(Intent.ACTION_GET_CONTENT).apply {
                             addCategory(Intent.CATEGORY_OPENABLE)
                             type = when {

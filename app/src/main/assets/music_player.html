@@ -23,16 +23,16 @@
     ::-webkit-scrollbar-track { background: transparent; }
     ::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 9999px; }
     ::-webkit-scrollbar-thumb:hover { background: #94a3b8; }
-    html.dark body { background-color: #020617; color: #f1f5f9; }
-    html.dark #bottomControlBar { background-color: rgba(15, 23, 42, 0.94) !important; border-color: #1e293b !important; }
-    html.dark .bg-white, html.dark .bg-white\/95 { background-color: #0f172a !important; }
-    html.dark .bg-slate-50, html.dark .bg-slate-100 { background-color: #1e293b !important; }
+    html.dark body { background-color: #09090b; color: #f4f4f5; }
+    html.dark .bg-white, html.dark .bg-white\/95 { background-color: #121216 !important; }
+    html.dark .bg-slate-50, html.dark .bg-slate-100 { background-color: #1c1c22 !important; }
+    html.dark #nowPlayingCard { background: linear-gradient(135deg, #1e1b4b 0%, #172554 55%, #1e293b 100%) !important; border-color: rgba(129, 140, 248, 0.30) !important; }
     html.dark .text-slate-900, html.dark .text-slate-800 { color: #f8fafc !important; }
     html.dark .text-slate-700, html.dark .text-slate-600 { color: #cbd5e1 !important; }
     html.dark .text-slate-500, html.dark .text-slate-400 { color: #94a3b8 !important; }
     html.dark .border-slate-200, html.dark .border-slate-100 { border-color: #334155 !important; }
     html.dark .divide-slate-100 > :not([hidden]) ~ :not([hidden]) { border-color: #1e293b !important; }
-    html.dark input:not([type="range"]) { background-color: #1e293b !important; color: #f8fafc !important; border-color: #334155 !important; }
+    html.dark input:not([type="range"]), html.dark textarea { background-color: #1e293b !important; color: #f8fafc !important; border-color: #334155 !important; }
     html.dark input::placeholder { color: #64748b !important; }
     html.dark .bg-indigo-50,
     html.dark .bg-indigo-50\/70,
@@ -67,107 +67,120 @@
     #expandedPlayerModal.exp-skin-light #expTabVisualBtn { color: #4338ca; border-color: #4338ca; }
     #expandedPlayerModal.exp-skin-light #lyricsDisplayBox,
     #expandedPlayerModal.exp-skin-light #expQuickListBox { background: rgba(255,255,255,0.78); border-color: rgba(15,23,42,0.14); color: #0f172a; }
+
+    @keyframes miniTitleFlowLeft {
+      0%, 10% { transform: translateX(0); }
+      100% { transform: translateX(-50%); }
+    }
+    #musicNowTitleTrack.is-marquee {
+      animation: miniTitleFlowLeft var(--marquee-dur, 10s) linear infinite;
+      will-change: transform;
+    }
+    #musicNowTitleTrack:not(.is-marquee) {
+      width: 100%;
+      max-width: 100%;
+    }
+    #musicNowTitleTrack:not(.is-marquee) #musicNowTitle {
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+      width: 100%;
+    }
+    #musicNowTitleTrack.is-marquee #musicNowTitle,
+    #musicNowTitleTrack.is-marquee #musicNowTitleDup {
+      padding-right: var(--marquee-gap, 2.5rem);
+    }
   </style>
 </head>
 <body class="h-dvh flex flex-col overflow-hidden bg-slate-50 text-slate-900 antialiased">
 
-  <main class="flex-1 min-h-0 w-full max-w-4xl mx-auto px-3 sm:px-4 pt-2.5 pb-[108px] flex flex-col overflow-hidden">
+  <main class="flex-1 min-h-0 w-full max-w-4xl mx-auto px-2.5 sm:px-4 pt-2 pb-2.5 flex flex-col overflow-hidden">
       <div id="tabMusicSection" class="flex-1 min-h-0 flex flex-col">
-        <!-- Local MP3 Player Panel -->
-        <div id="localMusicPanel" class="flex-1 min-h-0 flex flex-col gap-2.5">
-        <!-- Now Playing Card (Sticky & Compact) -->
-        <div id="nowPlayingCard" class="shrink-0 bg-gradient-to-br from-slate-900 via-indigo-950 to-slate-900 text-white rounded-2xl p-3 shadow-lg space-y-2">
-          <div id="nowPlayingHeaderTap" class="flex items-center justify-between gap-2.5 cursor-pointer group" title="눌러서 확대 플레이어 열기">
-            <div class="flex items-center gap-2.5 min-w-0 flex-1">
-              <button id="openEqModalBtn" type="button" class="w-9 h-9 rounded-full bg-white/10 hover:bg-white/20 flex items-center justify-center text-slate-200 shrink-0" aria-label="이퀄라이저" title="이퀄라이저">
-                <i data-lucide="sliders-horizontal" class="w-4 h-4"></i>
-              </button>
-              <div class="w-9 h-9 rounded-xl bg-indigo-500/30 border border-indigo-400/30 flex items-center justify-center shrink-0">
-                <i data-lucide="disc-3" id="musicDiscIcon" class="w-5 h-5 text-indigo-300"></i>
+        <div id="localMusicPanel" class="flex-1 min-h-0 flex flex-col gap-2">
+
+          <!-- Playlist / Library Card (Full Height) -->
+          <div class="flex-1 min-h-0 flex flex-col bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+            <div class="shrink-0 px-3 pt-2 pb-1.5 border-b border-slate-100 space-y-1.5">
+              <!-- Collapsible 2-Row Top Controls + Tabs + Search -->
+              <div id="topCollapsibleArea" class="space-y-1.5">
+                <!-- Row 1: Top Action Buttons (Moved from Bottom) -->
+                <div class="grid grid-cols-5 gap-1.5">
+                  <button id="langCycleBtn" type="button" class="whitespace-nowrap inline-flex items-center justify-center gap-1 py-1.5 px-1.5 rounded-xl text-[11px] font-bold bg-slate-100 text-slate-700 hover:bg-slate-200 transition-colors" aria-label="Language">
+                    🌐 <span id="langCycleLabel">한</span>
+                  </button>
+                  <button id="themeToggleBtn" type="button" class="whitespace-nowrap inline-flex items-center justify-center py-1.5 px-1.5 rounded-xl text-xs font-semibold bg-slate-100 text-slate-700 hover:bg-slate-200 transition-colors" aria-label="다크모드 전환">
+                    <i data-lucide="moon" class="w-3.5 h-3.5"></i>
+                  </button>
+                  <button id="bottomYoutubeBtn" type="button" class="inline-flex whitespace-nowrap items-center justify-center gap-1 py-1.5 px-1.5 rounded-xl text-[11px] font-bold bg-rose-50 text-rose-600 border border-rose-200 hover:bg-rose-100 transition-colors">
+                    <i data-lucide="youtube" class="w-3.5 h-3.5"></i>
+                    <span id="bottomYtBtnTxt">유튜브</span>
+                  </button>
+                  <button id="addMusicFilesBtn" type="button" class="inline-flex whitespace-nowrap items-center justify-center gap-1 py-1.5 px-1.5 rounded-xl text-[11px] font-bold bg-emerald-600 hover:bg-emerald-700 text-white transition-colors shadow-sm">
+                    <i data-lucide="folder-plus" class="w-3.5 h-3.5"></i>
+                    <span id="addMusicBtnTxt">추가</span>
+                  </button>
+                  <button id="musicDeleteModeBtn" type="button" class="inline-flex whitespace-nowrap items-center justify-center gap-1 py-1.5 px-1.5 rounded-xl text-[11px] font-semibold bg-rose-50 text-rose-600 border border-rose-200 hover:bg-rose-100 transition-colors">
+                    <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+                    <span id="musicDeleteModeBtnTxt">삭제</span>
+                  </button>
+                </div>
+
+                <!-- Row 2: Underline Library Tabs -->
+                <div id="playlistHeaderTop" class="space-y-1.5">
+                  <div class="border-b border-slate-100">
+                    <div id="libraryTabsBar" class="flex items-center gap-3.5 overflow-x-auto no-scrollbar">
+                      <button type="button" data-lib-tab="tracks" class="lib-tab-btn shrink-0 py-1.5 border-b-2 border-indigo-600 text-indigo-600 text-xs font-bold whitespace-nowrap transition-colors">곡</button>
+                      <button type="button" data-lib-tab="albums" class="lib-tab-btn shrink-0 py-1.5 border-b-2 border-transparent text-slate-500 text-xs font-semibold whitespace-nowrap transition-colors">앨범</button>
+                      <button type="button" data-lib-tab="artists" class="lib-tab-btn shrink-0 py-1.5 border-b-2 border-transparent text-slate-500 text-xs font-semibold whitespace-nowrap transition-colors">아티스트</button>
+                      <button type="button" data-lib-tab="recent" class="lib-tab-btn shrink-0 py-1.5 border-b-2 border-transparent text-slate-500 text-xs font-semibold whitespace-nowrap transition-colors">최근 추가</button>
+                      <button type="button" data-lib-tab="playlists" class="lib-tab-btn shrink-0 py-1.5 border-b-2 border-transparent text-slate-500 text-xs font-semibold whitespace-nowrap transition-colors">내 플레이리스트</button>
+                      <button type="button" data-lib-tab="queue" class="lib-tab-btn shrink-0 py-1.5 border-b-2 border-transparent text-slate-500 text-xs font-semibold whitespace-nowrap transition-colors">대기열</button>
+                      <button type="button" data-lib-tab="favorites" class="lib-tab-btn shrink-0 py-1.5 border-b-2 border-transparent text-slate-500 text-xs font-semibold whitespace-nowrap transition-colors">즐겨찾기</button>
+                    </div>
+                  </div>
+                </div>
+
+                <div id="musicSearchWrap" class="relative">
+                  <i data-lucide="search" class="w-3.5 h-3.5 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none"></i>
+                  <input id="musicSearchInput" type="search" placeholder="내 음악 파일 이름 검색..." class="w-full pl-8 pr-3 py-1 text-xs rounded-xl border border-slate-200 bg-slate-50 focus:bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+                </div>
               </div>
-              <div class="min-w-0">
-                <h2 id="musicNowTitle" class="text-sm sm:text-base font-bold truncate">재생할 음악을 추가해 주세요</h2>
-                <p id="musicNowMeta" class="text-[11px] text-slate-300 truncate">MP3 · M4A · WAV 파일 지원 (기기 내 자동 저장)</p>
+
+              <!-- Always-Visible Slim Bar (Count + Sort + Reorder + ▲ Collapse) -->
+              <div class="flex items-center justify-between gap-1.5">
+                <span class="text-[11px] font-bold text-slate-500 whitespace-nowrap"><span id="playlistTitleText">재생 목록</span> (<span id="musicPlaylistCount">0</span>)</span>
+                <div class="flex items-center gap-1 shrink-0">
+                  <button id="musicSortBtn" type="button" class="shrink-0 whitespace-nowrap inline-flex items-center gap-1 px-2 py-1 rounded-lg text-[11px] font-semibold bg-slate-100 text-slate-700 hover:bg-slate-200 transition-colors">
+                    <i data-lucide="clock" class="w-3 h-3"></i>
+                    <span id="musicSortBtnTxt">기본순</span>
+                  </button>
+                  <button id="musicReorderModeBtn" type="button" class="shrink-0 whitespace-nowrap inline-flex items-center gap-1 px-2 py-1 rounded-lg text-[11px] font-semibold bg-slate-100 text-slate-700 hover:bg-slate-200 transition-colors">
+                    <i data-lucide="arrow-up-down" class="w-3 h-3"></i>
+                    <span id="musicReorderModeTxt">순서</span>
+                  </button>
+                  <button id="togglePlHeaderBtn" type="button" class="shrink-0 whitespace-nowrap px-2 py-1 rounded-lg text-[11px] font-bold bg-slate-100 text-slate-700 hover:bg-slate-200 transition-colors" title="상단 메뉴 접기/펼치기">▲</button>
+                </div>
               </div>
-            </div>
 
-            <input id="musicFileInput" type="file" accept="audio/*,.lrc,.srt,.txt" multiple class="hidden" />
-            <input id="musicFolderInput" type="file" webkitdirectory directory multiple class="hidden" />
-            <input id="lyricsFileInput" type="file" accept=".lrc,.srt,.txt" class="hidden" />
-          </div>
-
-          <!-- Spectrum Visualizer + Progress / Seek Bar -->
-          <div class="space-y-1">
-            <canvas id="nowPlayingVisualizer" class="w-full h-7 rounded-lg cursor-pointer" title="눌러서 확대 플레이어 열기"></canvas>
-            <input id="musicSeekBar" type="range" min="0" max="100" value="0" class="w-full accent-indigo-400 cursor-pointer h-1.5 rounded-lg" />
-            <div class="flex items-center justify-between text-[10px] text-slate-300 tabular-nums">
-              <span id="musicCurrentTime">00:00</span>
-              <span id="musicTotalTime">00:00</span>
-            </div>
-          </div>
-
-          <!-- Playback Controls -->
-          <div class="flex items-center justify-between gap-2">
-            <button id="musicShuffleBtn" type="button" class="p-1.5 rounded-xl text-slate-300 hover:text-white hover:bg-white/10 transition-colors" aria-label="셔플">
-              <i data-lucide="shuffle" class="w-4 h-4"></i>
-            </button>
-            <div class="flex items-center gap-2.5">
-              <button id="musicPrevBtn" type="button" class="p-2 rounded-xl bg-white/10 hover:bg-white/20 text-white transition-colors" aria-label="이전 곡">
-                <i data-lucide="skip-back" class="w-4 h-4"></i>
-              </button>
-              <button id="musicPlayPauseBtn" type="button" class="w-10 h-10 rounded-full bg-white text-slate-900 hover:bg-indigo-50 flex items-center justify-center shadow-md transition-transform active:scale-95" aria-label="재생/일시정지">
-                <i data-lucide="play" class="w-5 h-5 ml-0.5"></i>
-              </button>
-              <button id="musicNextBtn" type="button" class="p-2 rounded-xl bg-white/10 hover:bg-white/20 text-white transition-colors" aria-label="다음 곡">
-                <i data-lucide="skip-forward" class="w-4 h-4"></i>
-              </button>
-            </div>
-            <button id="musicRepeatBtn" type="button" class="px-2 py-1 rounded-xl text-[11px] font-bold text-indigo-300 bg-white/10 hover:bg-white/20 transition-colors" aria-label="반복 모드">
-              전체반복
-            </button>
-          </div>
-
-          <!-- Bluetooth Auto-Play Toggle (Android Native Bridge) -->
-          <div id="btAutoPlayRow" class="hidden flex items-center justify-between gap-2 pt-1.5 border-t border-white/10 text-[11px] text-indigo-200">
-            <label for="btAutoPlayChk" class="flex items-center gap-1.5 cursor-pointer font-semibold">
-              <i data-lucide="bluetooth" class="w-3.5 h-3.5 text-sky-400"></i>
-              <span id="btAutoPlayLbl">블루투스 연결 시 자동 재생</span>
-            </label>
-            <input id="btAutoPlayChk" type="checkbox" checked class="w-4 h-4 accent-emerald-400 cursor-pointer" />
-          </div>
-
-          <!-- Volume Slider -->
-          <div class="flex items-center gap-2 pt-1.5 border-t border-white/10">
-            <i data-lucide="volume-2" class="w-3.5 h-3.5 text-slate-300 shrink-0"></i>
-            <input id="musicVolumeSlider" type="range" min="0" max="1" step="0.02" value="0.85" class="flex-1 accent-indigo-400 cursor-pointer h-1.5 rounded-lg" />
-            <span id="musicVolumeLabel" class="text-[10px] text-slate-300 tabular-nums w-8 text-right">85%</span>
-          </div>
-        </div>
-
-        <!-- Playlist Card -->
-        <div class="flex-1 min-h-0 flex flex-col bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
-          <div class="shrink-0 px-3.5 py-2.5 border-b border-slate-100 space-y-2">
-            <div id="playlistHeaderTop" class="space-y-2">
-            <div class="flex items-center justify-between gap-2">
-              <div class="min-w-0">
-                <h3 class="text-sm sm:text-base font-bold text-slate-900 flex items-center gap-1.5">
-                  <i data-lucide="list-music" class="w-4 h-4 text-indigo-600"></i>
-                  <span id="playlistTitleText">재생 목록</span> (<span id="musicPlaylistCount">0</span>)
-                </h3>
+              <!-- Expandable Sort Bar -->
+              <div id="musicSortBar" class="hidden flex items-center gap-1.5 overflow-x-auto no-scrollbar pt-1 border-t border-slate-100">
+                <button type="button" data-sort-mode="default" class="sort-mode-pill shrink-0 px-2.5 py-1 rounded-full text-[11px] font-bold border transition-colors">기본순</button>
+                <button type="button" data-sort-mode="recent" class="sort-mode-pill shrink-0 px-2.5 py-1 rounded-full text-[11px] font-bold border transition-colors">최신순</button>
+                <button type="button" data-sort-mode="plays" class="sort-mode-pill shrink-0 px-2.5 py-1 rounded-full text-[11px] font-bold border transition-colors">많이들은곡순</button>
+                <button type="button" data-sort-mode="favorites" class="sort-mode-pill shrink-0 px-2.5 py-1 rounded-full text-[11px] font-bold border transition-colors">좋아하는곡순</button>
+                <button type="button" data-sort-mode="alpha" class="sort-mode-pill shrink-0 px-2.5 py-1 rounded-full text-[11px] font-bold border transition-colors">가나다순</button>
               </div>
-              <div class="flex items-center gap-1.5 shrink-0">
-                <button id="musicSortBtn" type="button" class="shrink-0 whitespace-nowrap inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs font-semibold bg-slate-100 text-slate-700 hover:bg-slate-200 transition-colors">
-                  <i data-lucide="clock" class="w-3.5 h-3.5"></i>
-                  <span id="musicSortBtnTxt">기본순</span>
-                </button>
-                <button id="musicReorderModeBtn" type="button" class="shrink-0 whitespace-nowrap inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs font-semibold bg-slate-100 text-slate-700 hover:bg-slate-200 transition-colors">
-                  <i data-lucide="arrow-up-down" class="w-3.5 h-3.5"></i>
-                  <span id="musicReorderModeTxt">순서 이동</span>
-                </button>
-                <button id="togglePlHeaderBtn" type="button" class="shrink-0 whitespace-nowrap px-2 py-1 rounded-lg text-xs font-bold bg-slate-100 text-slate-700 hover:bg-slate-200 transition-colors" title="탭·검색 접기/펼치기">▲</button>
+
+              <div id="ytModeHeaderBar" class="hidden flex items-center justify-between gap-2 py-0.5">
+                <div class="flex items-center gap-1.5">
+                  <i data-lucide="youtube" class="w-4 h-4 text-rose-600"></i>
+                  <span id="ytModeHeaderTxt" class="text-sm font-bold text-slate-900">유튜브 연결</span>
+                </div>
+                <button id="ytBackToMusicBtn" type="button" class="px-2.5 py-1 rounded-lg text-xs font-semibold bg-slate-100 text-slate-700 hover:bg-slate-200 transition-colors">← 내 음악</button>
               </div>
             </div>
-            <div id="musicReorderHintBar" class="hidden fixed bottom-[106px] inset-x-0 z-30 mx-auto max-w-6xl px-4 py-2.5 bg-indigo-50/95 backdrop-blur border-t border-indigo-200 shadow-[0_-6px_20px_rgba(15,23,42,0.12)] flex flex-wrap items-center justify-between gap-2">
+
+            <div id="musicReorderHintBar" class="hidden fixed bottom-2 inset-x-0 z-30 mx-auto max-w-6xl px-4 py-2.5 bg-indigo-50/95 backdrop-blur border-t border-indigo-200 shadow-[0_-6px_20px_rgba(15,23,42,0.12)] flex flex-wrap items-center justify-between gap-2">
               <span id="musicReorderHintTxt" class="text-[11px] font-semibold text-indigo-800">이동할 곡을 선택(다중 가능) 후 ▲▼·TOP을 누르세요. (<span id="reorderSelCount">0</span>)</span>
               <div class="flex items-center gap-1.5 shrink-0">
                 <button id="reorderMoveUpBtn" type="button" class="w-11 h-10 rounded-xl bg-white border border-indigo-200 hover:bg-indigo-100 text-indigo-700 text-base font-extrabold flex items-center justify-center shadow-sm active:scale-95 transition-transform" title="위로">▲</button>
@@ -176,70 +189,145 @@
                 <button id="doneReorderModeBtn" type="button" class="px-3.5 h-10 rounded-xl text-xs font-extrabold bg-indigo-600 text-white hover:bg-indigo-700 shadow-sm active:scale-95 transition-transform">완료</button>
               </div>
             </div>
-            <div id="libraryTabsBar" class="grid grid-cols-4 gap-1.5">
-              <button type="button" data-lib-tab="tracks" class="lib-tab-btn px-2 py-1.5 rounded-lg text-[11px] font-bold bg-indigo-600 text-white text-center truncate transition-colors">곡</button>
-              <button type="button" data-lib-tab="albums" class="lib-tab-btn px-2 py-1.5 rounded-lg text-[11px] font-semibold bg-slate-100 text-slate-600 hover:bg-slate-200 text-center truncate transition-colors">앨범</button>
-              <button type="button" data-lib-tab="artists" class="lib-tab-btn px-2 py-1.5 rounded-lg text-[11px] font-semibold bg-slate-100 text-slate-600 hover:bg-slate-200 text-center truncate transition-colors">아티스트</button>
-              <button type="button" data-lib-tab="recent" class="lib-tab-btn px-2 py-1.5 rounded-lg text-[11px] font-semibold bg-slate-100 text-slate-600 hover:bg-slate-200 text-center truncate transition-colors">최근 추가</button>
-              <button type="button" data-lib-tab="playlists" class="lib-tab-btn col-span-2 px-2 py-1.5 rounded-lg text-[11px] font-semibold bg-slate-100 text-slate-600 hover:bg-slate-200 text-center truncate transition-colors">내 플레이리스트</button>
-              <button type="button" data-lib-tab="queue" class="lib-tab-btn px-2 py-1.5 rounded-lg text-[11px] font-semibold bg-slate-100 text-slate-600 hover:bg-slate-200 text-center truncate transition-colors">대기열</button>
-              <button type="button" data-lib-tab="favorites" class="lib-tab-btn px-2 py-1.5 rounded-lg text-[11px] font-semibold bg-slate-100 text-slate-600 hover:bg-slate-200 text-center truncate transition-colors">즐겨찾기</button>
-            </div>
-            </div>
-            <div id="ytModeHeaderBar" class="hidden flex items-center justify-between gap-2">
-              <div class="flex items-center gap-1.5">
-                <i data-lucide="youtube" class="w-4 h-4 text-rose-600"></i>
-                <span id="ytModeHeaderTxt" class="text-sm font-bold text-slate-900">유튜브 연결</span>
+
+            <div id="musicDeleteBar" class="hidden fixed bottom-2 inset-x-0 z-30 mx-auto max-w-6xl px-4 py-2.5 bg-rose-50/95 backdrop-blur border-t border-rose-200 shadow-[0_-6px_20px_rgba(15,23,42,0.12)] flex flex-wrap items-center justify-between gap-2">
+              <span id="musicDeleteHintTxt" class="text-xs font-semibold text-rose-700">삭제할 곡을 선택하거나 휴지통을 누르세요.</span>
+              <div class="flex items-center gap-1.5 shrink-0">
+                <button id="deleteSelectedTracksBtn" type="button" class="px-2.5 py-1 rounded-lg text-xs font-bold bg-rose-600 text-white hover:bg-rose-700 transition-colors">선택 삭제</button>
+                <button id="deleteAllTracksBtn" type="button" class="px-2.5 py-1 rounded-lg text-xs font-semibold bg-white text-rose-600 border border-rose-200 hover:bg-rose-100 transition-colors">전체 삭제</button>
+                <button id="doneDeleteModeBtn" type="button" class="px-2.5 py-1 rounded-lg text-xs font-semibold bg-slate-800 text-white hover:bg-slate-900 transition-colors">완료</button>
               </div>
-              <button id="ytBackToMusicBtn" type="button" class="px-2.5 py-1 rounded-lg text-xs font-semibold bg-slate-100 text-slate-700 hover:bg-slate-200 transition-colors">← 내 음악</button>
             </div>
-            <div id="musicSearchWrap" class="relative">
-              <i data-lucide="search" class="w-3.5 h-3.5 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none"></i>
-              <input id="musicSearchInput" type="search" placeholder="내 음악 파일 이름 검색..." class="w-full pl-8 pr-3 py-1.5 text-xs rounded-xl border border-slate-200 bg-slate-50 focus:bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500" />
-            </div>
-          </div>
-          <div id="musicDeleteBar" class="hidden fixed bottom-[106px] inset-x-0 z-30 mx-auto max-w-6xl px-4 py-2.5 bg-rose-50/95 backdrop-blur border-t border-rose-200 shadow-[0_-6px_20px_rgba(15,23,42,0.12)] flex flex-wrap items-center justify-between gap-2">
-            <span id="musicDeleteHintTxt" class="text-xs font-semibold text-rose-700">삭제할 곡을 선택하거나 휴지통을 누르세요.</span>
-            <div class="flex items-center gap-1.5 shrink-0">
-              <button id="deleteSelectedTracksBtn" type="button" class="px-2.5 py-1 rounded-lg text-xs font-bold bg-rose-600 text-white hover:bg-rose-700 transition-colors">선택 삭제</button>
-              <button id="deleteAllTracksBtn" type="button" class="px-2.5 py-1 rounded-lg text-xs font-semibold bg-white text-rose-600 border border-rose-200 hover:bg-rose-100 transition-colors">전체 삭제</button>
-              <button id="doneDeleteModeBtn" type="button" class="px-2.5 py-1 rounded-lg text-xs font-semibold bg-slate-800 text-white hover:bg-slate-900 transition-colors">완료</button>
+
+            <div id="musicPlaylistContainer" class="flex-1 min-h-0 overflow-y-auto divide-y divide-slate-100">
+              <!-- Populated by JS -->
             </div>
           </div>
-          <div id="musicPlaylistContainer" class="flex-1 min-h-0 overflow-y-auto divide-y divide-slate-100">
-            <!-- Populated by JS -->
+
+          <!-- Docked Expanded Mini Player (with EQ / Shuffle / Repeat / Seek) -->
+          <div id="nowPlayingCard" class="shrink-0 bg-gradient-to-br from-slate-900 via-slate-900 to-indigo-950 text-white rounded-2xl px-3.5 py-2.5 shadow-xl border border-white/10 space-y-2">
+            <!-- Row 1: Art + Title + Transport -->
+            <div class="flex items-center justify-between gap-2.5">
+              <div id="nowPlayingHeaderTap" class="flex items-center gap-3 min-w-0 flex-1 cursor-pointer" title="눌러서 확대 플레이어 열기">
+                <div class="w-12 h-12 rounded-xl bg-gradient-to-br from-indigo-500/40 to-violet-600/40 border border-indigo-400/30 flex items-center justify-center shrink-0 overflow-hidden relative shadow">
+                  <img id="miniPlayerArtImg" src="" alt="" class="hidden w-full h-full object-cover" />
+                  <i data-lucide="disc-3" id="musicDiscIcon" class="w-6 h-6 text-indigo-300"></i>
+                </div>
+                <div class="min-w-0 flex-1">
+                  <div id="musicNowTitleWrap" class="overflow-hidden whitespace-nowrap w-full">
+                    <div id="musicNowTitleTrack" class="inline-flex items-center whitespace-nowrap">
+                      <h2 id="musicNowTitle" class="text-sm font-bold whitespace-nowrap">재생할 음악을 추가해 주세요</h2>
+                      <span id="musicNowTitleDup" aria-hidden="true" class="hidden text-sm font-bold whitespace-nowrap"></span>
+                    </div>
+                  </div>
+                  <p id="musicNowMeta" class="text-[11px] text-slate-300 truncate mt-0.5">MP3 · M4A · WAV</p>
+                </div>
+              </div>
+              <div class="flex items-center gap-1 shrink-0">
+                <button id="musicPrevBtn" type="button" class="p-2 rounded-xl hover:bg-white/15 text-white transition-colors" aria-label="이전 곡">
+                  <i data-lucide="skip-back" class="w-4 h-4"></i>
+                </button>
+                <button id="musicPlayPauseBtn" type="button" class="w-10 h-10 rounded-full bg-white text-slate-900 hover:bg-indigo-50 flex items-center justify-center shadow-md transition-transform active:scale-95" aria-label="재생/일시정지">
+                  <i data-lucide="play" class="w-5 h-5 ml-0.5"></i>
+                </button>
+                <button id="musicNextBtn" type="button" class="p-2 rounded-xl hover:bg-white/15 text-white transition-colors" aria-label="다음 곡">
+                  <i data-lucide="skip-forward" class="w-4 h-4"></i>
+                </button>
+              </div>
+            </div>
+
+            <!-- Row 2: Seek Bar + Integrated Quick Controls (EQ / Shuffle / Repeat / BT) -->
+            <div class="space-y-1.5 pt-1 border-t border-white/10">
+              <div class="flex items-center gap-2 text-[10px] text-slate-300 tabular-nums">
+                <span id="musicCurrentTime" class="w-9 text-left shrink-0">00:00</span>
+                <input id="musicSeekBar" type="range" min="0" max="100" value="0" class="flex-1 accent-indigo-400 cursor-pointer h-1 rounded-lg" />
+                <span id="musicTotalTime" class="w-9 text-right shrink-0">00:00</span>
+              </div>
+              <div class="flex items-center justify-between gap-3 pt-0.5">
+                <div class="flex items-center gap-2 shrink-0">
+                  <button id="openEqModalBtn" type="button" class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-[11px] font-bold bg-white/10 hover:bg-white/20 text-cyan-300 transition-colors" aria-label="이퀄라이저">
+                    <i data-lucide="sliders-horizontal" class="w-3.5 h-3.5"></i>
+                    <span>EQ</span>
+                  </button>
+                  <div id="btAutoPlayRow" class="hidden inline-flex items-center gap-1 px-2 py-1.5 rounded-lg bg-white/10 text-sky-300 text-[10px] font-semibold shrink-0">
+                    <label for="btAutoPlayChk" class="flex items-center gap-1 cursor-pointer">
+                      <i data-lucide="bluetooth" class="w-3 h-3 text-sky-400"></i>
+                      <span id="btAutoPlayLbl">BT</span>
+                    </label>
+                    <input id="btAutoPlayChk" type="checkbox" checked class="w-3.5 h-3.5 accent-emerald-400 cursor-pointer" />
+                  </div>
+                </div>
+                <div class="flex items-center gap-2 flex-wrap justify-end">
+                  <button id="musicShuffleBtn" type="button" class="p-1.5 rounded-lg bg-white/10 hover:bg-white/20 text-slate-300 transition-colors shrink-0" aria-label="셔플" title="랜덤 셔플">
+                    <i data-lucide="shuffle" class="w-3.5 h-3.5"></i>
+                  </button>
+                  <button id="musicRepeatAllBtn" data-repeat-mode="all" type="button" class="music-repeat-opt px-2 py-1.5 rounded-lg text-[11px] font-bold transition-colors shrink-0">전체반복</button>
+                  <button id="musicRepeatOneBtn" data-repeat-mode="one" type="button" class="music-repeat-opt px-2 py-1.5 rounded-lg text-[11px] font-bold transition-colors shrink-0">1곡반복</button>
+                  <button id="musicRepeatOffBtn" data-repeat-mode="none" type="button" class="music-repeat-opt px-2 py-1.5 rounded-lg text-[11px] font-bold transition-colors shrink-0">반복끔</button>
+                </div>
+              </div>
+            </div>
+
+            <!-- Hidden compatible controls -->
+            <div class="hidden">
+              <input id="musicFileInput" type="file" accept="audio/*" multiple />
+              <input id="musicFolderInput" type="file" webkitdirectory directory multiple />
+              <input id="lyricsFileInput" type="file" accept=".lrc,.srt,.txt" />
+              <canvas id="nowPlayingVisualizer"></canvas>
+              <input id="musicVolumeSlider" type="range" min="0" max="1" step="0.02" value="0.85" />
+              <span id="musicVolumeLabel">85%</span>
+            </div>
           </div>
-        </div>
+
         </div>
       </div>
-
-    
   </main>
 
-  <!-- Fixed Bottom Control Bar (Slim & Lifted for Future Banner Space) -->
-  <nav id="bottomControlBar" class="fixed bottom-[54px] inset-x-2 sm:inset-x-auto sm:left-1/2 sm:-translate-x-1/2 sm:w-full sm:max-w-4xl z-30 bg-white/95 backdrop-blur border border-slate-200 rounded-2xl shadow-lg">
-    <div class="px-3 py-1.5 flex items-center justify-around gap-3">
-      <button id="langCycleBtn" type="button" class="whitespace-nowrap inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-[11px] font-bold bg-slate-100 text-slate-700 hover:bg-slate-200 transition-colors" aria-label="Language">
-        🌐 <span id="langCycleLabel">한</span>
-      </button>
-      <button id="themeToggleBtn" type="button" class="whitespace-nowrap inline-flex items-center justify-center px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-slate-100 text-slate-700 hover:bg-slate-200 transition-colors" aria-label="다크모드 전환">
-        <i data-lucide="moon" class="w-3.5 h-3.5"></i>
-      </button>
-      <button id="bottomYoutubeBtn" type="button" class="inline-flex whitespace-nowrap items-center gap-1 px-3 py-1.5 rounded-lg text-[11px] font-bold bg-rose-50 text-rose-600 border border-rose-200 hover:bg-rose-100 transition-colors">
-        <i data-lucide="youtube" class="w-3.5 h-3.5"></i>
-        <span id="bottomYtBtnTxt">유튜브</span>
-      </button>
-      <button id="addMusicFilesBtn" type="button" class="inline-flex shrink-0 whitespace-nowrap items-center gap-1 px-2.5 py-1.5 rounded-lg text-[11px] font-bold bg-emerald-600 hover:bg-emerald-700 text-white transition-colors shadow-sm">
-        <i data-lucide="folder-plus" class="w-3.5 h-3.5"></i>
-        <span id="addMusicBtnTxt">추가</span>
-      </button>
-      <button id="musicDeleteModeBtn" type="button" class="inline-flex shrink-0 whitespace-nowrap items-center gap-1 px-2.5 py-1.5 rounded-lg text-[11px] font-semibold bg-rose-50 text-rose-600 border border-rose-200 hover:bg-rose-100 transition-colors">
-        <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
-        <span id="musicDeleteModeBtnTxt">삭제</span>
-      </button>
+  <!-- Track More Menu Right Drawer (⋮) -->
+  <div id="trackMoreModal" class="fixed inset-0 z-50 hidden items-stretch justify-end bg-black/60 backdrop-blur-sm">
+    <div id="trackMoreDrawer" class="w-72 max-w-[84vw] h-full bg-zinc-900 text-white shadow-2xl border-l border-white/10 flex flex-col justify-between translate-x-full transition-transform duration-200 ease-out">
+      <div>
+        <div class="px-4 py-4 border-b border-white/10 flex items-center justify-between gap-2.5 bg-zinc-950/60">
+          <div class="flex items-center gap-2.5 min-w-0 flex-1">
+            <div id="trackMoreArtBox" class="w-11 h-11 rounded-xl overflow-hidden bg-gradient-to-br from-indigo-500 to-violet-700 flex items-center justify-center text-sm font-bold shrink-0">♪</div>
+            <div class="min-w-0 flex-1">
+              <div id="trackMoreTitle" class="text-xs sm:text-sm font-bold text-white truncate">곡 제목</div>
+              <div id="trackMoreArtist" class="text-[11px] text-zinc-400 truncate mt-0.5">Artist</div>
+            </div>
+          </div>
+          <button id="tmFavBtn" type="button" class="p-2 rounded-full hover:bg-white/10 text-2xl leading-none shrink-0 transition-transform active:scale-90" aria-label="좋아하는 곡">
+            <span id="tmFavHeart">♡</span>
+          </button>
+        </div>
+        <div class="py-2 divide-y divide-white/5 text-[13px] font-semibold">
+          <button id="tmRenameBtn" type="button" class="w-full px-4 py-3.5 hover:bg-white/10 flex items-center gap-3 text-left transition-colors">
+            <i data-lucide="pencil" class="w-4 h-4 text-zinc-300 shrink-0"></i>
+            <span id="tmRenameTxt">이름 변경</span>
+          </button>
+          <button id="tmQueueBtn" type="button" class="w-full px-4 py-3.5 hover:bg-white/10 flex items-center gap-3 text-left transition-colors">
+            <i data-lucide="list-video" class="w-4 h-4 text-zinc-300 shrink-0"></i>
+            <span id="tmQueueTxt">재생할 리스트</span>
+          </button>
+          <button id="tmAddPlBtn" type="button" class="w-full px-4 py-3.5 hover:bg-white/10 flex items-center gap-3 text-left transition-colors">
+            <i data-lucide="list-plus" class="w-4 h-4 text-zinc-300 shrink-0"></i>
+            <span id="tmAddPlTxt">내 플레이리스트 추가</span>
+          </button>
+          <button id="tmYoutubeBtn" type="button" class="w-full px-4 py-3.5 hover:bg-white/10 flex items-center gap-3 text-left transition-colors">
+            <i data-lucide="youtube" class="w-4 h-4 text-rose-400 shrink-0"></i>
+            <span id="tmYoutubeTxt">유튜브 검색</span>
+          </button>
+          <button id="tmDelBtn" type="button" class="w-full px-4 py-3.5 hover:bg-rose-500/15 text-rose-400 flex items-center gap-3 text-left transition-colors">
+            <i data-lucide="trash-2" class="w-4 h-4 text-rose-400 shrink-0"></i>
+            <span id="tmDelTxt">음악 삭제 (플레이어에서만)</span>
+          </button>
+        </div>
+      </div>
+      <div class="p-4 border-t border-white/10">
+        <button id="closeTrackMoreBtn" type="button" class="w-full py-2.5 rounded-xl bg-white/10 hover:bg-white/15 text-xs font-bold text-zinc-200 transition-colors">닫기</button>
+      </div>
     </div>
-  </nav>
-  </main>
+  </div>
+
   <!-- Rename Track Modal -->
   <div id="renameTrackModal" class="fixed inset-0 z-40 hidden items-start pt-14 sm:items-center sm:pt-4 justify-center bg-slate-900/50 backdrop-blur-sm p-4">
     <div class="bg-white rounded-2xl max-w-sm w-full shadow-xl border border-slate-200 overflow-hidden p-4 space-y-3">
@@ -249,10 +337,13 @@
           <i data-lucide="x" class="w-4 h-4"></i>
         </button>
       </div>
-      <input id="renameTrackInput" type="text" placeholder="표시할 곡 이름을 입력하세요" class="w-full text-xs sm:text-sm rounded-xl border border-slate-200 px-3 py-2 focus:outline-none focus:ring-2 focus:ring-indigo-500 bg-white text-slate-900" />
-      <div class="flex justify-end gap-2">
-        <button id="cancelRenameTrackBtn" type="button" class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-100 text-slate-600 hover:bg-slate-200">취소</button>
-        <button id="saveRenameTrackBtn" type="button" class="px-3.5 py-1.5 rounded-lg text-xs font-bold bg-indigo-600 text-white hover:bg-indigo-700">저장</button>
+      <textarea id="renameTrackInput" rows="2" placeholder="표시할 곡 이름을 입력하세요" class="w-full text-sm leading-relaxed rounded-xl border border-slate-200 px-3.5 py-2.5 focus:outline-none focus:ring-2 focus:ring-indigo-500 bg-white text-slate-900 resize-none"></textarea>
+      <div class="flex items-center justify-between gap-2">
+        <button id="clearRenameTrackBtn" type="button" class="px-3 py-2 rounded-lg text-xs font-semibold bg-rose-500/15 text-rose-500 hover:bg-rose-500/25 transition-colors">전체 지우기</button>
+        <div class="flex items-center gap-2">
+          <button id="cancelRenameTrackBtn" type="button" class="px-3.5 py-2 rounded-lg text-xs font-semibold bg-slate-100 text-slate-600 hover:bg-slate-200">취소</button>
+          <button id="saveRenameTrackBtn" type="button" class="px-4 py-2 rounded-lg text-xs font-bold bg-indigo-600 text-white hover:bg-indigo-700">저장</button>
+        </div>
       </div>
     </div>
   </div>
@@ -501,7 +592,7 @@
       </div>
       <span id="expHeaderLabel" class="text-xs font-bold tracking-wide text-slate-300">지금 재생 중</span>
       <div class="flex items-center gap-1.5">
-        <button id="expSkinBtn" type="button" class="w-9 h-9 rounded-full bg-white/10 hover:bg-white/20 flex items-center justify-center text-amber-300" aria-label="배경 스킨" title="배경 스킨">
+        <button id="expSkinBtn" type="button" class="hidden w-9 h-9 rounded-full bg-white/10 hover:bg-white/20 items-center justify-center text-amber-300" aria-label="배경 스킨" title="배경 스킨">
           <i data-lucide="palette" class="w-4 h-4"></i>
         </button>
         <button id="expFavBtn" type="button" class="w-9 h-9 rounded-full bg-white/10 hover:bg-white/20 flex items-center justify-center text-slate-200" aria-label="즐겨찾기">
@@ -703,8 +794,11 @@
       }
 
       const THEME_KEY = 'standalone_music_theme_v1';
-      let isDark = false;
-      try { isDark = localStorage.getItem(THEME_KEY) === 'dark'; } catch (e) {}
+      let isDark = true;
+      try {
+        const savedTheme = localStorage.getItem(THEME_KEY);
+        isDark = savedTheme ? savedTheme === 'dark' : true;
+      } catch (e) {}
       function applyTheme() {
         document.documentElement.classList.toggle('dark', isDark);
         const btn = $('themeToggleBtn');
@@ -855,7 +949,7 @@
         if ($('deleteSelectedTracksBtn')) $('deleteSelectedTracksBtn').textContent = t.delSel;
         if ($('deleteAllTracksBtn')) $('deleteAllTracksBtn').textContent = t.delAll;
         const libMap = { tracks: t.tabTracks, albums: t.tabAlbums, artists: t.tabArtists, recent: t.tabRecent, playlists: t.tabPlaylists, queue: t.tabQueue, favorites: t.tabFavorites, youtube: t.tabYoutube };
-        if ($('musicSortBtnTxt')) $('musicSortBtnTxt').textContent = (typeof sortByRecent !== 'undefined' && sortByRecent) ? t.sortRecent : t.sortDefault;
+        if (typeof applySortBtnUI === 'function') applySortBtnUI();
         document.querySelectorAll('.lib-tab-btn').forEach((btn) => {
           const k = btn.getAttribute('data-lib-tab');
           if (libMap[k]) btn.textContent = libMap[k];
@@ -1340,6 +1434,7 @@
       }
 
       function updatePlayPauseUI() {
+        if (typeof updateMiniTitleMarquee === 'function') requestAnimationFrame(updateMiniTitleMarquee);
         drawVisualizer();
         const btn = $('musicPlayPauseBtn');
         const disc = $('musicDiscIcon');
@@ -1383,6 +1478,7 @@
         if (idx < 0 || idx >= musicTracks.length) return;
         const track = musicTracks[idx];
         currentTrackIdx = idx;
+        if (typeof incrementTrackPlayCount === 'function') incrementTrackPlayCount(track.id);
         if (track.androidUri && hasAndroidBridge() && window.ShiftAndroid.playUri) {
           try { playerAudio.pause(); } catch (e) {}
           try {
@@ -1418,6 +1514,7 @@
           return;
         }
         $('musicNowTitle').textContent = track.name;
+        updateMiniPlayerArt(track);
         $('musicNowMeta').textContent = `${idx + 1} / ${musicTracks.length}곡 재생 중`;
         loadCurrentTrackLyrics();
         saveMusicOrder();
@@ -1515,12 +1612,6 @@
         isMusicDeleteMode = typeof forceVal === 'boolean' ? forceVal : !isMusicDeleteMode;
         if (!isMusicDeleteMode) selectedDeleteIds.clear();
         if ($('musicDeleteBar')) $('musicDeleteBar').classList.toggle('hidden', !isMusicDeleteMode);
-        if ($('musicSearchInput')) {
-        $('musicSearchInput').addEventListener('input', (e) => {
-          musicSearchQuery = e.target.value || '';
-          renderPlaylist();
-        });
-      }
       if ($('musicDeleteModeBtn')) {
           $('musicDeleteModeBtn').className = isMusicDeleteMode
             ? 'shrink-0 whitespace-nowrap inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-[11px] sm:text-xs font-bold bg-rose-600 text-white hover:bg-rose-700 transition-colors shadow-sm'
@@ -1531,6 +1622,133 @@
         renderPlaylist();
       }
 
+        if ($('musicSearchInput')) {
+        $('musicSearchInput').addEventListener('input', (e) => {
+          musicSearchQuery = e.target.value || '';
+          renderPlaylist();
+        });
+      }
+      let activeMoreTrackId = null;
+      const closeTrackMoreModal = () => {
+        if ($('trackMoreDrawer')) $('trackMoreDrawer').classList.add('translate-x-full');
+        setTimeout(() => {
+          if ($('trackMoreModal')) { $('trackMoreModal').classList.add('hidden'); $('trackMoreModal').classList.remove('flex'); }
+        }, 160);
+      };
+      const syncTrackMoreFavHeart = (id) => {
+        const isFav = favoriteIds.has(id);
+        if ($('tmFavHeart')) {
+          $('tmFavHeart').textContent = isFav ? '♥' : '♡';
+          $('tmFavHeart').className = isFav ? 'text-rose-500' : 'text-slate-300';
+        }
+      };
+      if ($('closeTrackMoreBtn')) $('closeTrackMoreBtn').addEventListener('click', closeTrackMoreModal);
+      if ($('trackMoreModal')) $('trackMoreModal').addEventListener('click', (e) => { if (e.target === $('trackMoreModal')) closeTrackMoreModal(); });
+      document.addEventListener('click', (e) => {
+        const btn = e.target.closest('.more-track-btn');
+        if (!btn) return;
+        e.stopPropagation();
+        activeMoreTrackId = btn.getAttribute('data-more-id');
+        const trk = musicTracks.find((t) => t.id === activeMoreTrackId);
+        if ($('trackMoreTitle')) $('trackMoreTitle').textContent = trk ? trk.name : '곡 제목';
+        if ($('trackMoreArtist')) $('trackMoreArtist').textContent = (trk && trk.artist) ? trk.artist : 'Artist';
+        if ($('trackMoreArtBox')) {
+          if (trk && trk.coverUrl) {
+            $('trackMoreArtBox').innerHTML = `<img src="${trk.coverUrl}" alt="" class="w-full h-full object-cover" />`;
+          } else {
+            $('trackMoreArtBox').innerHTML = '♪';
+          }
+        }
+        syncTrackMoreFavHeart(activeMoreTrackId);
+        const menuL = {
+          ko: { ren: '이름 변경', q: '재생할 리스트 (바로 다음에 재생)', pl: '내 플레이리스트 추가', yt: 'YouTube에서 검색', del: '음악 삭제 (플레이어에서만)', cls: '닫기' },
+          en: { ren: 'Rename Track', q: 'Play Next (Add to Queue)', pl: 'Add to My Playlist', yt: 'Search on YouTube', del: 'Remove from Player Only', cls: 'Close' },
+          ja: { ren: '曲名を変更', q: '次に再生リストへ追加', pl: 'マイプレイリストに追加', yt: 'YouTubeで検索', del: 'プレーヤーから削除', cls: '閉じる' },
+          zh: { ren: '重命名歌曲', q: '添加到即将播放列表', pl: '添加到我的播放列表', yt: '在 YouTube 搜索', del: '仅从播放器移除', cls: '关闭' }
+        }[currentLang] || { ren: '이름 변경', q: '재생할 리스트 (바로 다음에 재생)', pl: '내 플레이리스트 추가', yt: 'YouTube에서 검색', del: '음악 삭제 (플레이어에서만)', cls: '닫기' };
+        if ($('tmRenameTxt')) $('tmRenameTxt').textContent = menuL.ren;
+        if ($('tmQueueTxt')) $('tmQueueTxt').textContent = menuL.q;
+        if ($('tmAddPlTxt')) $('tmAddPlTxt').textContent = menuL.pl;
+        if ($('tmYoutubeTxt')) $('tmYoutubeTxt').textContent = menuL.yt;
+        if ($('tmDelTxt')) $('tmDelTxt').textContent = menuL.del;
+        if ($('closeTrackMoreBtn')) $('closeTrackMoreBtn').textContent = menuL.cls;
+        if ($('trackMoreModal')) {
+          $('trackMoreModal').classList.remove('hidden');
+          $('trackMoreModal').classList.add('flex');
+          requestAnimationFrame(() => {
+            if ($('trackMoreDrawer')) $('trackMoreDrawer').classList.remove('translate-x-full');
+          });
+        }
+        if (window.lucide) lucide.createIcons();
+      });
+      if ($('tmFavBtn')) $('tmFavBtn').addEventListener('click', () => {
+        if (!activeMoreTrackId) return;
+        if (favoriteIds.has(activeMoreTrackId)) favoriteIds.delete(activeMoreTrackId);
+        else favoriteIds.add(activeMoreTrackId);
+        saveFavorites();
+        syncTrackMoreFavHeart(activeMoreTrackId);
+        renderPlaylist();
+      });
+      if ($('tmRenameBtn')) $('tmRenameBtn').addEventListener('click', () => {
+        const id = activeMoreTrackId; closeTrackMoreModal();
+        if (!id) return;
+        openRenameTrackModal(id);
+      });
+      if ($('tmQueueBtn')) $('tmQueueBtn').addEventListener('click', () => {
+        const id = activeMoreTrackId; closeTrackMoreModal();
+        if (!id) return;
+        const fromIdx = musicTracks.findIndex((t) => t.id === id);
+        if (fromIdx === -1) return;
+        if (currentTrackIdx >= 0 && fromIdx !== currentTrackIdx) {
+          const [moved] = musicTracks.splice(fromIdx, 1);
+          const curAfter = fromIdx < currentTrackIdx ? currentTrackIdx - 1 : currentTrackIdx;
+          currentTrackIdx = curAfter;
+          musicTracks.splice(curAfter + 1, 0, moved);
+          saveMusicOrder();
+          syncPlaylistToAndroid();
+          renderPlaylist();
+        }
+        showToast(currentLang === 'en' ? 'Queued to play next.' : currentLang === 'ja' ? '次に再生するリストに追加しました。' : currentLang === 'zh' ? '已加入下一首播放队列。' : '재생할 리스트(바로 다음)에 추가되었습니다.');
+      });
+      if ($('tmAddPlBtn')) $('tmAddPlBtn').addEventListener('click', () => {
+        const id = activeMoreTrackId; closeTrackMoreModal();
+        if (!id) return;
+        pendingAddTrackId = id;
+        renderCustomPlModalList();
+        $('customPlaylistModal').classList.remove('hidden');
+        $('customPlaylistModal').classList.add('flex');
+      });
+      if ($('tmYoutubeBtn')) $('tmYoutubeBtn').addEventListener('click', () => {
+        const id = activeMoreTrackId; closeTrackMoreModal();
+        const curTrk = (currentTrackIdx >= 0 && musicTracks[currentTrackIdx]) ? musicTracks[currentTrackIdx] : null;
+        const trk = curTrk || musicTracks.find((t) => t.id === id);
+        if (!trk) return;
+        const qStr = [trk.artist, trk.name].filter(Boolean).join(' ').trim();
+        openYtTarget(qStr);
+      });
+      if ($('tmDelBtn')) $('tmDelBtn').addEventListener('click', async () => {
+        const delId = activeMoreTrackId; closeTrackMoreModal();
+        if (!delId) return;
+        const idx = musicTracks.findIndex((t) => t.id === delId);
+        if (idx === -1) return;
+        await deleteMusicTrackFromDB(delId);
+        musicTracks.splice(idx, 1);
+        if (idx === currentTrackIdx) {
+          pauseMusic();
+          currentTrackIdx = -1;
+          $('musicNowTitle').textContent = musicTracks.length ? '곡을 선택해 재생하세요' : '재생할 음악을 추가해 주세요';
+          $('musicNowMeta').textContent = 'MP3 · M4A · WAV';
+          updateMiniPlayerArt(null);
+        } else if (idx < currentTrackIdx) {
+          currentTrackIdx -= 1;
+        }
+        saveMusicOrder();
+        syncPlaylistToAndroid();
+        renderPlaylist();
+        showToast(currentLang === 'en' ? 'Removed from player.' : currentLang === 'ja' ? 'プレーヤーから削除しました。' : currentLang === 'zh' ? '已从播放器移除。' : '플레이어 목록에서 삭제되었습니다.');
+      });
+
+
       let isMusicReorderMode = false;
       let reorderSelectedIds = new Set();
 
@@ -1539,10 +1757,18 @@
         const trk = musicTracks.find((t) => t.id === id);
         if (!trk) return;
         renamingTrackId = id;
-        $('renameTrackInput').value = trk.name || '';
+        const inp = $('renameTrackInput');
+        inp.value = trk.name || '';
+        if ($('clearRenameTrackBtn')) {
+          $('clearRenameTrackBtn').textContent = currentLang === 'en' ? 'Clear All' : currentLang === 'ja' ? '全消去' : currentLang === 'zh' ? '全部清除' : '전체 지우기';
+        }
         $('renameTrackModal').classList.remove('hidden');
         $('renameTrackModal').classList.add('flex');
-        setTimeout(() => { $('renameTrackInput').focus(); $('renameTrackInput').select(); }, 50);
+        setTimeout(() => {
+          inp.focus();
+          const len = (inp.value || '').length;
+          try { inp.setSelectionRange(len, len); } catch (e) {}
+        }, 50);
       }
       function closeRenameTrackModal() {
         renamingTrackId = null;
@@ -1550,7 +1776,7 @@
         $('renameTrackModal').classList.remove('flex');
       }
       async function saveRenamedTrack() {
-        const newName = ($('renameTrackInput').value || '').trim();
+        const newName = ($('renameTrackInput').value || '').replace(/\s+/g, ' ').trim();
         if (!newName || !renamingTrackId) return;
         const idx = musicTracks.findIndex((t) => t.id === renamingTrackId);
         if (idx === -1) { closeRenameTrackModal(); return; }
@@ -1567,6 +1793,12 @@
         showToast(currentLang === 'en' ? 'Track name updated.' : currentLang === 'ja' ? '曲名を変更しました。' : '곡 이름이 변경되었습니다.');
       }
       $('closeRenameTrackBtn').addEventListener('click', closeRenameTrackModal);
+      if ($('clearRenameTrackBtn')) $('clearRenameTrackBtn').addEventListener('click', () => {
+        const inp = $('renameTrackInput');
+        if (!inp) return;
+        inp.value = '';
+        inp.focus();
+      });
       $('cancelRenameTrackBtn').addEventListener('click', closeRenameTrackModal);
       $('saveRenameTrackBtn').addEventListener('click', saveRenamedTrack);
       $('renameTrackInput').addEventListener('keydown', (e) => {
@@ -1623,16 +1855,42 @@
       }
 
       let musicSearchQuery = '';
-      const SORT_RECENT_KEY = 'music_sort_recent_v1';
-      let sortByRecent = nativePrefGet(SORT_RECENT_KEY, '0') === '1';
+      const SORT_MODE_KEY = 'music_sort_mode_v2';
+      const PLAY_COUNTS_KEY = 'music_play_counts_v1';
+      let currentSortMode = nativePrefGet(SORT_MODE_KEY, 'default');
+      let playCountsMap = {};
+      try {
+        const rawPc = JSON.parse(nativePrefGet(PLAY_COUNTS_KEY, '{}'));
+        if (rawPc && typeof rawPc === 'object') playCountsMap = rawPc;
+      } catch (e) {}
+      function incrementTrackPlayCount(trackId) {
+        if (!trackId) return;
+        playCountsMap[trackId] = (playCountsMap[trackId] || 0) + 1;
+        try { nativePrefSet(PLAY_COUNTS_KEY, JSON.stringify(playCountsMap)); } catch (e) {}
+      }
+      function getSortModeLabels() {
+        if (currentLang === 'en') return { default: 'Default', recent: 'Newest', plays: 'Most Played', favorites: 'Favorites', alpha: 'A-Z' };
+        if (currentLang === 'ja') return { default: '基本順', recent: '最新順', plays: '再生回数順', favorites: 'お気に入り順', alpha: '名前順' };
+        if (currentLang === 'zh') return { default: '默认', recent: '最新', plays: '常听', favorites: '收藏', alpha: '名称' };
+        return { default: '기본순', recent: '최신순', plays: '많이들은곡순', favorites: '좋아하는곡순', alpha: '가나다순' };
+      }
       function applySortBtnUI() {
-        const t = MUSIC_I18N[currentLang] || MUSIC_I18N.ko;
-        if ($('musicSortBtnTxt')) $('musicSortBtnTxt').textContent = sortByRecent ? t.sortRecent : t.sortDefault;
+        const labels = getSortModeLabels();
+        if ($('musicSortBtnTxt')) $('musicSortBtnTxt').textContent = labels[currentSortMode] || labels.default;
         if ($('musicSortBtn')) {
-          $('musicSortBtn').className = sortByRecent
-            ? 'shrink-0 whitespace-nowrap inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs font-bold bg-indigo-600 text-white transition-colors'
-            : 'shrink-0 whitespace-nowrap inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs font-semibold bg-slate-100 text-slate-700 hover:bg-slate-200 transition-colors';
+          const isNonDefault = currentSortMode !== 'default';
+          $('musicSortBtn').className = isNonDefault
+            ? 'shrink-0 whitespace-nowrap inline-flex items-center gap-1 px-2 py-1 rounded-lg text-[11px] font-bold bg-indigo-600 text-white transition-colors'
+            : 'shrink-0 whitespace-nowrap inline-flex items-center gap-1 px-2 py-1 rounded-lg text-[11px] font-semibold bg-slate-100 text-slate-700 hover:bg-slate-200 transition-colors';
         }
+        document.querySelectorAll('.sort-mode-pill').forEach((btn) => {
+          const mode = btn.getAttribute('data-sort-mode');
+          if (labels[mode]) btn.textContent = labels[mode];
+          const active = mode === currentSortMode;
+          btn.className = active
+            ? 'sort-mode-pill shrink-0 px-2.5 py-1 rounded-full text-[11px] font-bold border border-indigo-600 bg-indigo-600 text-white transition-colors'
+            : 'sort-mode-pill shrink-0 px-2.5 py-1 rounded-full text-[11px] font-semibold border border-slate-200 bg-slate-50 text-slate-700 hover:bg-slate-100 transition-colors';
+        });
       }
       let currentLibTab = 'tracks'; // tracks | albums | artists | queue | favorites
       let selectedAlbumFilter = null;
@@ -1691,39 +1949,56 @@
         }
       }
       applySortBtnUI();
+      function applyMusicSort(mode) {
+        currentSortMode = mode || 'default';
+        nativePrefSet(SORT_MODE_KEY, currentSortMode);
+        const playingId = (currentTrackIdx >= 0 && musicTracks[currentTrackIdx]) ? musicTracks[currentTrackIdx].id : null;
+        if (currentSortMode === 'recent') {
+          musicTracks.sort((a, b) => (b.addedAt || 0) - (a.addedAt || 0));
+        } else if (currentSortMode === 'plays') {
+          musicTracks.sort((a, b) => (playCountsMap[b.id] || 0) - (playCountsMap[a.id] || 0) || (a.name || '').localeCompare(b.name || ''));
+        } else if (currentSortMode === 'favorites') {
+          musicTracks.sort((a, b) => (favoriteIds.has(b.id) ? 1 : 0) - (favoriteIds.has(a.id) ? 1 : 0) || (a.name || '').localeCompare(b.name || ''));
+        } else if (currentSortMode === 'alpha') {
+          musicTracks.sort((a, b) => (a.name || '').localeCompare(b.name || '', currentLang === 'ko' ? 'ko' : undefined));
+        } else {
+          musicTracks.sort((a, b) => (a.addedAt || 0) - (b.addedAt || 0) || (a.name || '').localeCompare(b.name || ''));
+        }
+        if (playingId) {
+          currentTrackIdx = musicTracks.findIndex((t) => t.id === playingId);
+          if (currentTrackIdx >= 0 && $('musicNowMeta')) {
+            const curTrk = musicTracks[currentTrackIdx];
+            const sz = curTrk && curTrk.size ? ' · ' + (curTrk.size / (1024 * 1024)).toFixed(1) + ' MB' : '';
+            $('musicNowMeta').textContent = `${currentTrackIdx + 1} / ${musicTracks.length}${sz}`;
+          }
+        }
+        saveMusicOrder();
+        syncPlaylistToAndroid();
+        applySortBtnUI();
+        renderPlaylist();
+      }
       if ($('musicSortBtn')) {
         $('musicSortBtn').addEventListener('click', () => {
-          sortByRecent = !sortByRecent;
-          nativePrefSet(SORT_RECENT_KEY, sortByRecent ? '1' : '0');
-          const playingId = (currentTrackIdx >= 0 && musicTracks[currentTrackIdx]) ? musicTracks[currentTrackIdx].id : null;
-          if (sortByRecent) {
-            musicTracks.sort((a, b) => (b.addedAt || 0) - (a.addedAt || 0));
-          } else {
-            musicTracks.sort((a, b) => (a.addedAt || 0) - (b.addedAt || 0) || (a.name || '').localeCompare(b.name || ''));
+          if ($('musicSortBar')) {
+            $('musicSortBar').classList.toggle('hidden');
+            applySortBtnUI();
           }
-          if (playingId) {
-            currentTrackIdx = musicTracks.findIndex((t) => t.id === playingId);
-            if (currentTrackIdx >= 0 && $('musicNowMeta')) {
-              const curTrk = musicTracks[currentTrackIdx];
-              const sz = curTrk && curTrk.size ? ' · ' + (curTrk.size / (1024 * 1024)).toFixed(1) + ' MB' : '';
-              $('musicNowMeta').textContent = `${currentTrackIdx + 1} / ${musicTracks.length}${sz}`;
-            }
-          }
-          saveMusicOrder();
-          syncPlaylistToAndroid();
-          applySortBtnUI();
-          renderPlaylist();
         });
       }
+      document.querySelectorAll('.sort-mode-pill').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          applyMusicSort(btn.getAttribute('data-sort-mode'));
+          if ($('musicSortBar')) $('musicSortBar').classList.add('hidden');
+        });
+      });
 
       function updateLibTabStyles() {
         document.querySelectorAll('.lib-tab-btn').forEach((btn) => {
           const tab = btn.getAttribute('data-lib-tab');
           const active = tab === currentLibTab;
-          const spanCls = tab === 'playlists' ? 'col-span-2 ' : '';
           btn.className = active
-            ? `lib-tab-btn ${spanCls}px-2 py-1.5 rounded-lg text-[11px] font-bold bg-indigo-600 text-white text-center truncate transition-colors`
-            : `lib-tab-btn ${spanCls}px-2 py-1.5 rounded-lg text-[11px] font-semibold bg-slate-100 text-slate-600 hover:bg-slate-200 text-center truncate transition-colors`;
+            ? 'lib-tab-btn shrink-0 py-2 border-b-2 border-indigo-600 text-indigo-600 text-xs font-bold whitespace-nowrap transition-colors'
+            : 'lib-tab-btn shrink-0 py-2 border-b-2 border-transparent text-slate-500 text-xs font-semibold whitespace-nowrap transition-colors';
         });
         const isYt = currentLibTab === 'youtube';
         if ($('nowPlayingCard')) $('nowPlayingCard').classList.toggle('hidden', isYt);
@@ -1775,23 +2050,110 @@
         });
       });
 
+      const artPalette = [
+        'from-indigo-500 to-violet-700', 'from-rose-500 to-pink-700', 'from-emerald-500 to-teal-700',
+        'from-amber-500 to-orange-700', 'from-sky-500 to-blue-700', 'from-fuchsia-500 to-purple-800'
+      ];
+      function getTrackArtGrad(name) {
+        let h = 0;
+        const s = String(name || '');
+        for (let k = 0; k < s.length; k++) h = (h * 31 + s.charCodeAt(k)) | 0;
+        return artPalette[Math.abs(h) % artPalette.length];
+      }
+      async function extractId3CoverFromBlob(blob) {
+        try {
+          const buf = await blob.slice(0, 262144).arrayBuffer();
+          const u8 = new Uint8Array(buf);
+          if (u8.length < 10 || u8[0] !== 0x49 || u8[1] !== 0x44 || u8[2] !== 0x33) return '';
+          const ver = u8[3];
+          const tagSize = ((u8[6] & 0x7f) << 21) | ((u8[7] & 0x7f) << 14) | ((u8[8] & 0x7f) << 7) | (u8[9] & 0x7f);
+          let pos = 10;
+          const limit = Math.min(u8.length, 10 + tagSize);
+          while (pos + 10 <= limit) {
+            const fid = String.fromCharCode(u8[pos], u8[pos+1], u8[pos+2], u8[pos+3]);
+            const fsize = ver === 4
+              ? ((u8[pos+4] & 0x7f) << 21) | ((u8[pos+5] & 0x7f) << 14) | ((u8[pos+6] & 0x7f) << 7) | (u8[pos+7] & 0x7f)
+              : (u8[pos+4] << 24) | (u8[pos+5] << 16) | (u8[pos+6] << 8) | u8[pos+7];
+            pos += 10;
+            if (!fid.trim() || fsize <= 0 || pos + fsize > limit) break;
+            if (fid === 'APIC') {
+              const end = pos + fsize;
+              const enc = u8[pos++];
+              let mime = '';
+              while (pos < end && u8[pos] !== 0) mime += String.fromCharCode(u8[pos++]);
+              pos++; // null
+              pos++; // pic type
+              if (enc === 1 || enc === 2) {
+                while (pos + 1 < end && !(u8[pos] === 0 && u8[pos+1] === 0)) pos += 2;
+                pos += 2;
+              } else {
+                while (pos < end && u8[pos] !== 0) pos++;
+                pos++;
+              }
+              if (pos < end) {
+                const imgBlob = new Blob([u8.subarray(pos, end)], { type: mime.includes('png') ? 'image/png' : 'image/jpeg' });
+                return URL.createObjectURL(imgBlob);
+              }
+            }
+            pos += fsize;
+          }
+        } catch (e) {}
+        return '';
+      }
+      const artLoadingSet = new Set();
+      function hydrateTrackArt(trk) {
+        if (!trk || trk.coverLoaded || artLoadingSet.has(trk.id)) return;
+        artLoadingSet.add(trk.id);
+        setTimeout(async () => {
+          let url = '';
+          if (trk.androidUri && hasAndroidBridge() && window.ShiftAndroid.getTrackArtBase64) {
+            try { url = window.ShiftAndroid.getTrackArtBase64(trk.androidUri) || ''; } catch (e) {}
+          } else if (trk.blob) {
+            url = await extractId3CoverFromBlob(trk.blob);
+          }
+          trk.coverUrl = url;
+          trk.coverLoaded = true;
+          if (url) {
+            document.querySelectorAll(`[data-art-box="${CSS.escape(trk.id)}"]`).forEach((box) => {
+              box.innerHTML = `<img src="${url}" alt="" class="w-full h-full object-cover" />`;
+            });
+            if (currentTrackIdx >= 0 && musicTracks[currentTrackIdx]?.id === trk.id) updateMiniPlayerArt(trk);
+          }
+        }, 10);
+      }
+      function updateMiniPlayerArt(trk) {
+        const img = $('miniPlayerArtImg');
+        const disc = $('musicDiscIcon');
+        if (!img || !disc) return;
+        if (trk && trk.coverUrl) {
+          img.src = trk.coverUrl;
+          img.classList.remove('hidden');
+          disc.classList.add('hidden');
+        } else {
+          img.classList.add('hidden');
+          disc.classList.remove('hidden');
+        }
+      }
       function renderTrackRowsHtml(items) {
         return items.map(({ trk, i }) => {
           const active = i === currentTrackIdx;
           const isPicked = isMusicReorderMode && reorderSelectedIds.has(trk.id);
           const sizeMB = trk.size ? (trk.size / (1024 * 1024)).toFixed(1) + ' MB' : '';
-          const metaSub = [trk.artist, trk.album, sizeMB].filter(Boolean).join(' · ');
+          const metaSub = [trk.artist || 'Artist', sizeMB].filter(Boolean).join(' · ');
           const checked = selectedDeleteIds.has(trk.id);
           const isFav = favoriteIds.has(trk.id);
+          if (!trk.coverLoaded) hydrateTrackArt(trk);
+          const grad = getTrackArtGrad(trk.name);
+          const artInner = isPicked ? '✓' : (active && isPlaying ? '▶' : (trk.coverUrl ? `<img src="${trk.coverUrl}" alt="" class="w-full h-full object-cover" />` : '♪'));
           return `
-            <div data-track-idx="${i}" data-track-id="${trk.id}" class="music-track-row px-3.5 py-2.5 flex items-center justify-between gap-2 transition-colors ${isPicked ? 'bg-indigo-100 ring-2 ring-inset ring-indigo-500' : active ? 'music-active-row bg-indigo-50/70' : 'hover:bg-slate-50'}">
+            <div data-track-idx="${i}" data-track-id="${trk.id}" class="music-track-row px-3.5 py-2 flex items-center justify-between gap-2.5 transition-colors ${isPicked ? 'bg-indigo-100 ring-2 ring-inset ring-indigo-500' : active ? 'music-active-row bg-indigo-50/70' : 'hover:bg-slate-50'}">
               ${isMusicDeleteMode ? `<input type="checkbox" data-chk-id="${trk.id}" class="track-del-chk w-4 h-4 accent-rose-600 shrink-0 cursor-pointer" ${checked ? 'checked' : ''} />` : ''}
               ${isMusicReorderMode ? `<input type="checkbox" data-rchk-id="${trk.id}" class="track-reorder-chk w-4 h-4 accent-indigo-600 shrink-0 cursor-pointer" ${isPicked ? 'checked' : ''} />` : ''}
-              <button type="button" data-play-idx="${i}" data-track-id="${trk.id}" class="play-track-btn flex items-center gap-2.5 min-w-0 flex-1 text-left">
-                <span class="w-7 h-7 rounded-lg flex items-center justify-center text-xs font-bold shrink-0 ${isPicked ? 'bg-indigo-700 text-white' : active ? 'bg-indigo-600 text-white' : 'bg-slate-100 text-slate-600'}">${isPicked ? '✓' : (active && isPlaying ? '▶' : i + 1)}</span>
+              <button type="button" data-play-idx="${i}" data-track-id="${trk.id}" class="play-track-btn flex items-center gap-3 min-w-0 flex-1 text-left">
+                <span data-art-box="${trk.id}" data-art-play-idx="${i}" class="track-art-open-btn w-11 h-11 rounded-xl overflow-hidden flex items-center justify-center text-sm font-bold shrink-0 shadow-sm text-white bg-gradient-to-br ${isPicked ? 'from-indigo-600 to-indigo-800' : active ? 'from-indigo-500 to-blue-700 ring-2 ring-indigo-400' : grad}">${artInner}</span>
                 <div class="min-w-0 flex-1">
-                  <div class="text-xs sm:text-sm font-bold truncate ${active ? 'text-indigo-700' : 'text-slate-900'}">${trk.name}</div>
-                  <div class="text-[11px] text-slate-400 truncate">${metaSub}</div>
+                  <div class="text-[13.5px] font-bold truncate ${active ? 'text-indigo-600' : 'text-slate-900'}">${trk.name}${isFav ? ' <span class="text-rose-500 text-xs">♥</span>' : ''}</div>
+                  <div class="text-[11px] text-slate-400 truncate mt-0.5">${metaSub}</div>
                 </div>
               </button>
               ${isMusicDeleteMode ? `
@@ -1799,14 +2161,8 @@
                   <i data-lucide="trash-2" class="w-4 h-4"></i>
                 </button>
               ` : isMusicReorderMode ? '' : `
-                <button type="button" data-fav-id="${trk.id}" class="fav-track-btn p-1.5 rounded-lg shrink-0 transition-colors ${isFav ? 'text-rose-500 hover:bg-rose-50' : 'text-slate-300 hover:text-rose-400 hover:bg-slate-100'}" aria-label="즐겨찾기">
-                  <i data-lucide="heart" class="w-4 h-4 ${isFav ? 'fill-rose-500 text-rose-500' : ''}"></i>
-                </button>
-                <button type="button" data-addpl-id="${trk.id}" class="add-pl-track-btn p-1.5 rounded-lg text-slate-400 hover:text-indigo-600 hover:bg-indigo-50 shrink-0" aria-label="플레이리스트에 담기">
-                  <i data-lucide="list-plus" class="w-4 h-4"></i>
-                </button>
-                <button type="button" data-rename-id="${trk.id}" class="rename-track-btn p-1.5 rounded-lg text-slate-400 hover:text-indigo-600 hover:bg-indigo-50 shrink-0" aria-label="이름 변경">
-                  <i data-lucide="pencil" class="w-3.5 h-3.5"></i>
+                <button type="button" data-more-id="${trk.id}" class="more-track-btn p-2 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-100 shrink-0" aria-label="곡 메뉴">
+                  <svg class="w-4 h-4" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="12" cy="5" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="12" cy="19" r="2"/></svg>
                 </button>
               `}
             </div>
@@ -2299,7 +2655,7 @@
       }
       function updateShuffleBtnUI() {
         if (!$('musicShuffleBtn')) return;
-        $('musicShuffleBtn').className = `p-1.5 rounded-xl transition-colors ${isShuffle ? 'text-cyan-300 bg-white/25 ring-1 ring-cyan-400/50' : 'text-slate-300 hover:text-white hover:bg-white/10'}`;
+        $('musicShuffleBtn').className = `p-1.5 rounded-lg transition-colors shrink-0 ${isShuffle ? 'text-cyan-300 bg-cyan-500/25 ring-1 ring-cyan-400/60' : 'text-slate-300 bg-white/10 hover:text-white hover:bg-white/20'}`;
       }
       $('musicShuffleBtn').addEventListener('click', () => {
         isShuffle = !isShuffle;
@@ -2309,21 +2665,30 @@
         showToast(isShuffle ? (currentLang === 'en' ? 'Shuffle ON' : currentLang === 'ja' ? 'シャッフルON' : '셔플(랜덤) 재생이 켜졌습니다.') : (currentLang === 'en' ? 'Shuffle OFF' : currentLang === 'ja' ? 'シャッフルOFF' : '순서대로 재생합니다.'));
       });
 
-      function updateRepeatBtnUI() {
-        if (!$('musicRepeatBtn')) return;
-        const t = MUSIC_I18N[currentLang] || MUSIC_I18N.ko;
-        $('musicRepeatBtn').textContent = repeatMode === 'one' ? t.repOne : repeatMode === 'none' ? t.repOff : t.repAll;
-        $('musicRepeatBtn').className = repeatMode === 'none'
-          ? 'px-2 py-1 rounded-xl text-[11px] font-bold text-slate-400 bg-white/5 hover:bg-white/15 transition-colors shrink-0'
-          : 'px-2 py-1 rounded-xl text-[11px] font-bold text-indigo-300 bg-white/10 hover:bg-white/20 transition-colors shrink-0';
-      }
-      $('musicRepeatBtn').addEventListener('click', () => {
-        if (repeatMode === 'all') repeatMode = 'one';
-        else if (repeatMode === 'one') repeatMode = 'none';
-        else repeatMode = 'all';
+      function setRepeatModeValue(mode) {
+        if (!['all', 'one', 'none'].includes(mode)) mode = 'all';
+        repeatMode = mode;
         nativePrefSet(REPEAT_KEY, repeatMode);
         updateRepeatBtnUI();
         syncPlayModeToAndroid();
+      }
+      function updateRepeatBtnUI() {
+        const t = MUSIC_I18N[currentLang] || MUSIC_I18N.ko;
+        if ($('musicRepeatAllBtn')) $('musicRepeatAllBtn').textContent = t.repAll;
+        if ($('musicRepeatOneBtn')) $('musicRepeatOneBtn').textContent = t.repOne;
+        if ($('musicRepeatOffBtn')) $('musicRepeatOffBtn').textContent = t.repOff;
+        document.querySelectorAll('.music-repeat-opt').forEach((btn) => {
+          const mode = btn.getAttribute('data-repeat-mode');
+          const active = mode === repeatMode;
+          btn.className = active
+            ? 'music-repeat-opt px-2 py-1.5 rounded-lg text-[11px] font-bold bg-indigo-500 text-white ring-1 ring-indigo-300/70 shadow-sm transition-colors shrink-0'
+            : 'music-repeat-opt px-2 py-1.5 rounded-lg text-[11px] font-semibold bg-white/10 text-slate-300 hover:bg-white/20 transition-colors shrink-0';
+        });
+      }
+      document.querySelectorAll('.music-repeat-opt').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          setRepeatModeValue(btn.getAttribute('data-repeat-mode'));
+        });
       });
 
       isShuffle = nativePrefGet(SHUFFLE_KEY, '0') === '1';
@@ -2454,6 +2819,16 @@
         if (renameBtn) {
           e.stopPropagation();
           openRenameTrackModal(renameBtn.dataset.renameId);
+          return;
+        }
+        const artOpenBtn = e.target.closest('.track-art-open-btn');
+        if (artOpenBtn && !isMusicReorderMode && !isMusicDeleteMode) {
+          e.stopPropagation();
+          const idx = Number(artOpenBtn.getAttribute('data-art-play-idx'));
+          if (!Number.isNaN(idx) && idx !== currentTrackIdx) {
+            playTrackAt(idx);
+          }
+          if (typeof openExpandedPlayer === 'function') openExpandedPlayer('visual');
           return;
         }
         const playBtn = e.target.closest('.play-track-btn');
@@ -3093,7 +3468,7 @@
       if ($('expPrevBtn')) $('expPrevBtn').addEventListener('click', playPrevTrack);
       if ($('expNextBtn')) $('expNextBtn').addEventListener('click', playNextTrack);
       if ($('expShuffleBtn')) $('expShuffleBtn').addEventListener('click', () => { $('musicShuffleBtn') && $('musicShuffleBtn').click(); updateExpandedPlayerInfo(); });
-      if ($('expRepeatBtn')) $('expRepeatBtn').addEventListener('click', () => { $('musicRepeatBtn') && $('musicRepeatBtn').click(); updateExpandedPlayerInfo(); });
+      if ($('expRepeatBtn')) $('expRepeatBtn').addEventListener('click', () => { setRepeatModeValue(repeatMode === 'all' ? 'one' : repeatMode === 'one' ? 'none' : 'all'); updateExpandedPlayerInfo(); });
       if ($('expEqBtn')) $('expEqBtn').addEventListener('click', () => $('openEqModalBtn') && $('openEqModalBtn').click());
       if ($('expFavBtn')) $('expFavBtn').addEventListener('click', () => {
         const trk = currentTrackIdx >= 0 ? musicTracks[currentTrackIdx] : null;
@@ -3426,8 +3801,7 @@
       const PL_COLLAPSED_KEY = 'music_pl_collapsed_v1';
       let isPlHeaderCollapsed = nativePrefGet(PL_COLLAPSED_KEY, '0') === '1';
       function applyPlCollapseUI() {
-        if ($('libraryTabsBar')) $('libraryTabsBar').classList.toggle('hidden', isPlHeaderCollapsed);
-        if ($('musicSearchWrap')) $('musicSearchWrap').classList.toggle('hidden', isPlHeaderCollapsed);
+        if ($('topCollapsibleArea')) $('topCollapsibleArea').classList.toggle('hidden', isPlHeaderCollapsed);
         if ($('togglePlHeaderBtn')) $('togglePlHeaderBtn').textContent = isPlHeaderCollapsed ? '▼' : '▲';
       }
       if ($('togglePlHeaderBtn')) {
@@ -3450,6 +3824,7 @@
       }
 
       function applyExpSkin(skinId) {
+        skinId = 'default';
         currentExpSkinId = skinId || 'default';
         nativePrefSet(EXP_SKIN_KEY, currentExpSkinId);
         const modal = $('expandedPlayerModal');
@@ -3596,6 +3971,41 @@
       applyMusicI18n();
       loadMusicFromDB();
       if (window.lucide) lucide.createIcons();
+
+      // Mini Player Title Left-Flow Marquee (flows only while playing)
+      function updateMiniTitleMarquee() {
+        const wrap = $('musicNowTitleWrap');
+        const track = $('musicNowTitleTrack');
+        const titleEl = $('musicNowTitle');
+        const dupEl = $('musicNowTitleDup');
+        if (!wrap || !track || !titleEl || !dupEl) return;
+        track.classList.remove('is-marquee');
+        dupEl.classList.add('hidden');
+        dupEl.textContent = '';
+        const txt = titleEl.textContent || '';
+        if (!txt) return;
+        const shouldFlow = Boolean(isPlaying && typeof currentTrackIdx === 'number' && currentTrackIdx >= 0);
+        if (!shouldFlow) return;
+        const wrapW = wrap.clientWidth;
+        const textW = titleEl.scrollWidth;
+        if (wrapW > 0) {
+          dupEl.textContent = txt;
+          dupEl.classList.remove('hidden');
+          const gap = Math.max(40, wrapW - textW + 40);
+          const spanW = textW + gap;
+          const dur = Math.max(7, Math.round(spanW / 28));
+          track.style.setProperty('--marquee-gap', gap + 'px');
+          track.style.setProperty('--marquee-dur', dur + 's');
+          void track.offsetWidth;
+          track.classList.add('is-marquee');
+        }
+      }
+      if ($('musicNowTitle')) {
+        new MutationObserver(() => requestAnimationFrame(updateMiniTitleMarquee))
+          .observe($('musicNowTitle'), { childList: true, characterData: true, subtree: true });
+      }
+      window.addEventListener('resize', () => requestAnimationFrame(updateMiniTitleMarquee));
+      requestAnimationFrame(updateMiniTitleMarquee);
     })();
   </script>
 </body>
