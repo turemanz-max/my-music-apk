@@ -50,6 +50,7 @@
     #expandedPlayerModal.exp-skin-light #expTrackTitle { color: #0f172a; }
     #expandedPlayerModal.exp-skin-light #expTrackArtist,
     #expandedPlayerModal.exp-skin-light #expLyricNextLine { color: #475569; }
+    #expandedPlayerModal.exp-skin-light #expLyricNext2Line { color: #64748b; }
     #expandedPlayerModal.exp-skin-light #expLyricCurLine { color: #4338ca; }
     #expandedPlayerModal.exp-skin-light #expTwoLineLyricBox { background: rgba(255,255,255,0.75); border-color: rgba(15,23,42,0.14); box-shadow: 0 4px 16px rgba(15,23,42,0.08); }
     #expandedPlayerModal.exp-skin-light #expPrevBtn,
@@ -643,10 +644,11 @@
         </div>
       </div>
 
-      <!-- 2-Line Live Subtitle Display (Current + Upcoming Next Line) -->
-      <div id="expTwoLineLyricBox" class="w-full max-w-md px-4 py-3.5 rounded-2xl bg-gradient-to-b from-white/[0.08] to-white/[0.03] backdrop-blur-md border border-white/15 shadow-[0_8px_24px_rgba(0,0,0,0.35)] text-center space-y-1.5 cursor-pointer transition-all hover:border-lime-300/40">
+      <!-- 3-Line Live Subtitle Display (Current + Next 2 Lines) -->
+      <div id="expTwoLineLyricBox" class="w-full max-w-md px-4 py-3 rounded-2xl bg-gradient-to-b from-white/[0.08] to-white/[0.03] backdrop-blur-md border border-white/15 shadow-[0_8px_24px_rgba(0,0,0,0.35)] text-center space-y-1 cursor-pointer transition-all hover:border-lime-300/40">
         <p id="expLyricCurLine" class="text-[15px] font-extrabold text-lime-300 leading-snug line-clamp-2 min-h-[22px] drop-shadow-[0_1px_4px_rgba(163,230,53,0.25)]">♪ 자막 없음 (눌러서 가사·자막 추가)</p>
-        <p id="expLyricNextLine" class="text-xs font-medium text-slate-300/80 leading-snug line-clamp-1 min-h-[18px]"></p>
+        <p id="expLyricNextLine" class="text-xs font-medium text-slate-300/85 leading-snug line-clamp-1 min-h-[18px]"></p>
+        <p id="expLyricNext2Line" class="text-xs font-medium text-slate-400/75 leading-snug line-clamp-1 min-h-[18px]"></p>
       </div>
 
       <!-- Track Title -->
@@ -725,9 +727,9 @@
   </div>
 
   <!-- Lyrics Paste/Edit & Easy Sync Modal (v67) -->
-  <div id="lyricsEditModal" class="fixed inset-0 z-50 hidden items-start pt-10 sm:items-center sm:pt-4 justify-center bg-slate-950/75 backdrop-blur-sm p-3 sm:p-4">
-    <div class="bg-white rounded-2xl max-w-md w-full shadow-2xl border border-slate-200 overflow-hidden">
-      <div class="px-4 py-2.5 border-b border-slate-100 flex items-center justify-between gap-2">
+  <div id="lyricsEditModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-950/75 backdrop-blur-sm p-2 sm:p-4">
+    <div class="bg-white rounded-2xl max-w-lg w-full h-[88vh] max-h-[92vh] flex flex-col shadow-2xl border border-slate-200 overflow-hidden">
+      <div class="px-4 py-2.5 border-b border-slate-100 flex items-center justify-between gap-2 shrink-0">
         <h3 class="text-sm font-bold text-slate-900">가사 · 자막 싱크</h3>
         <div class="flex items-center gap-1.5">
           <button id="toggleTapSyncModeBtn" type="button" class="px-2.5 py-1 rounded-lg text-[11px] font-bold bg-indigo-50 text-indigo-700 border border-indigo-200 hover:bg-indigo-100">⏱ 탭 싱크 모드</button>
@@ -736,7 +738,7 @@
           </button>
         </div>
       </div>
-      <div class="p-3.5 space-y-2.5">
+      <div class="p-3.5 sm:p-4 space-y-2.5 flex-1 min-h-0 flex flex-col overflow-y-auto">
         <!-- Playback & Fine Seek Bar -->
         <div class="flex items-center justify-between gap-1 bg-slate-50 border border-slate-200 rounded-xl px-2.5 py-1.5">
           <span class="text-[11px] font-semibold text-slate-600 shrink-0"><strong id="lyricsSyncCurTime" class="text-indigo-600 tabular-nums">00:00</strong></span>
@@ -763,16 +765,16 @@
         </div>
 
         <!-- Text Edit Mode -->
-        <div id="lyricsTextModeWrap" class="space-y-2">
-          <div class="flex items-center justify-between">
+        <div id="lyricsTextModeWrap" class="space-y-2 flex-1 min-h-0 flex flex-col">
+          <div class="flex items-center justify-between shrink-0">
             <span class="text-[10px] text-slate-500">가사를 붙여넣은 뒤 위 [탭 싱크 모드]를 누르면 편해요</span>
             <button id="stampLyricTimeBtn" type="button" class="px-2.5 py-1 rounded-lg text-[11px] font-bold bg-emerald-600 text-white hover:bg-emerald-700 active:scale-95 whitespace-nowrap">⏱ 줄 찍기</button>
           </div>
-          <textarea id="lyricsEditTextarea" rows="8" placeholder="일반 가사나 [00:12.00] 자막을 붙여넣으세요." class="w-full text-xs rounded-xl border border-slate-200 p-2.5 focus:outline-none focus:ring-2 focus:ring-indigo-500"></textarea>
+          <textarea id="lyricsEditTextarea" rows="14" placeholder="일반 가사나 [00:12.00] 자막을 붙여넣으세요." class="w-full flex-1 min-h-[38vh] text-xs rounded-xl border border-slate-200 p-2.5 focus:outline-none focus:ring-2 focus:ring-indigo-500"></textarea>
         </div>
 
         <!-- Keyboard-Free Tap Sync Mode -->
-        <div id="lyricsTapSyncWrap" class="hidden space-y-2">
+        <div id="lyricsTapSyncWrap" class="hidden space-y-2 flex-1 min-h-0 flex-col">
           <div class="flex items-center justify-between text-[11px] font-bold text-slate-600 px-0.5">
             <span id="tapSyncProgressTxt">줄 0 / 0</span>
             <div class="flex items-center gap-1">
@@ -786,12 +788,12 @@
             <p id="tapSyncCurLine" class="text-sm font-extrabold text-lime-300 leading-snug min-h-[22px]">가사가 없습니다</p>
             <p id="tapSyncNextLine" class="text-xs text-slate-300 truncate min-h-[18px]"></p>
           </div>
-          <div id="tapSyncLineList" class="max-h-36 overflow-y-auto rounded-xl border border-slate-200 divide-y divide-slate-100 bg-slate-50"></div>
+          <div id="tapSyncLineList" class="flex-1 min-h-[180px] overflow-y-auto rounded-xl border border-slate-200 divide-y divide-slate-100 bg-slate-50"></div>
           <button id="tapSyncStampAdvanceBtn" type="button" class="w-full py-3 rounded-2xl text-sm font-extrabold bg-emerald-600 hover:bg-emerald-700 text-white shadow-md active:scale-95 transition-transform">⏱ 지금 줄 시간 찍고 다음으로</button>
         </div>
       </div>
-      <div class="px-4 py-2.5 border-t border-slate-100 bg-slate-50 flex justify-end gap-2">
-        <button id="cancelLyricsEditBtn" type="button" class="px-3.5 py-2 rounded-xl text-xs font-semibold bg-slate-200 text-slate-700 hover:bg-slate-300">취소</button>
+      <div class="px-4 py-2.5 border-t border-slate-100 bg-slate-50 flex justify-end gap-2 shrink-0">
+        <button id="cancelLyricsEditBtn" type="button" class="px-3.5 py-2 rounded-xl text-xs font-semibold bg-slate-500/20 text-slate-700 hover:bg-slate-500/30">취소</button>
         <button id="saveLyricsEditBtn" type="button" class="px-4 py-2 rounded-xl text-xs font-bold bg-indigo-600 text-white hover:bg-indigo-700">저장</button>
       </div>
     </div>
@@ -933,7 +935,7 @@
           emptyQueue: '재생 대기열이 비어 있습니다.',
           unknownAlbum: '알 수 없는 앨범', unknownArtist: '알 수 없는 아티스트', tracksCount: '곡',
           playlist: '재생 목록',
-          reorder: '순서 이동',
+          reorder: '순서',
           searchPh: '내 음악 파일 이름 검색...',
           eqTitle: '15밴드 프로 이퀄라이저 (EQ)',
           renameTitle: '곡 이름 변경',
@@ -3242,7 +3244,10 @@
           $('expLyricCurLine').className = `${cfg.actCls} font-bold text-lime-300 leading-snug line-clamp-2 min-h-[22px]`;
         }
         if ($('expLyricNextLine')) {
-          $('expLyricNextLine').className = `${cfg.miniCls} font-medium text-slate-400 leading-snug line-clamp-1 min-h-[18px]`;
+          $('expLyricNextLine').className = `${cfg.miniCls} font-medium text-slate-300/85 leading-snug line-clamp-1 min-h-[18px]`;
+        }
+        if ($('expLyricNext2Line')) {
+          $('expLyricNext2Line').className = `${cfg.miniCls} font-medium text-slate-400/75 leading-snug line-clamp-1 min-h-[18px]`;
         }
         renderLyricsBox();
       }
@@ -3301,6 +3306,9 @@
             if ($('expLyricNextLine')) {
               $('expLyricNextLine').textContent = parsedLyrics[activeLyricIdx + 1] ? parsedLyrics[activeLyricIdx + 1].text : '';
             }
+            if ($('expLyricNext2Line')) {
+              $('expLyricNext2Line').textContent = parsedLyrics[activeLyricIdx + 2] ? parsedLyrics[activeLyricIdx + 2].text : '';
+            }
           }
           if (activeLyricIdx >= 0) {
             const box = $('lyricsDisplayBox');
@@ -3355,6 +3363,9 @@
         }
         if ($('expLyricNextLine')) {
           $('expLyricNextLine').textContent = parsedLyrics.length > 1 ? parsedLyrics[1].text : '';
+        }
+        if ($('expLyricNext2Line')) {
+          $('expLyricNext2Line').textContent = parsedLyrics.length > 2 ? parsedLyrics[2].text : '';
         }
         updateExpandedPlayerInfo();
       }
@@ -3945,8 +3956,14 @@
 
       function setTapSyncMode(active) {
         isTapSyncMode = !!active;
-        if ($('lyricsTextModeWrap')) $('lyricsTextModeWrap').classList.toggle('hidden', isTapSyncMode);
-        if ($('lyricsTapSyncWrap')) $('lyricsTapSyncWrap').classList.toggle('hidden', !isTapSyncMode);
+        if ($('lyricsTextModeWrap')) {
+          $('lyricsTextModeWrap').classList.toggle('hidden', isTapSyncMode);
+          $('lyricsTextModeWrap').classList.toggle('flex', !isTapSyncMode);
+        }
+        if ($('lyricsTapSyncWrap')) {
+          $('lyricsTapSyncWrap').classList.toggle('hidden', !isTapSyncMode);
+          $('lyricsTapSyncWrap').classList.toggle('flex', isTapSyncMode);
+        }
         if ($('toggleTapSyncModeBtn')) {
           $('toggleTapSyncModeBtn').textContent = isTapSyncMode ? '✏️ 텍스트 편집' : '⏱ 탭 싱크 모드';
         }
@@ -4512,7 +4529,7 @@
         if (!body) return;
         const stepsHtml = h.steps.map((s) => `<li class="text-slate-600">${s}</li>`).join('');
         const featuresHtml = (h.features || []).map((f) => `
-          <div class="p-2.5 rounded-xl bg-slate-100/80 border border-slate-200/80 space-y-1">
+          <div class="p-2.5 rounded-xl bg-slate-100 border border-slate-200 space-y-1">
             <div class="font-bold text-slate-900 text-[11px]">${f.name}</div>
             <p class="text-slate-600 text-[11px] leading-relaxed">${f.desc}</p>
           </div>
