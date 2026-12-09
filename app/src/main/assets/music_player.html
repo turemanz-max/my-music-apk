@@ -732,6 +732,7 @@
       <div class="px-4 py-2.5 border-b border-slate-100 flex items-center justify-between gap-2 shrink-0">
         <h3 class="text-sm font-bold text-slate-900">가사 · 자막 싱크</h3>
         <div class="flex items-center gap-1.5">
+          <button id="autoSyncLyricsBtn" type="button" class="px-2.5 py-1 rounded-lg text-[11px] font-bold bg-cyan-50 text-cyan-700 border border-cyan-200 hover:bg-cyan-100 active:scale-95 transition-transform">⚡ 자동 싱크</button>
           <button id="toggleTapSyncModeBtn" type="button" class="px-2.5 py-1 rounded-lg text-[11px] font-bold bg-indigo-50 text-indigo-700 border border-indigo-200 hover:bg-indigo-100">⏱ 탭 싱크 모드</button>
           <button id="closeLyricsEditBtn" type="button" class="p-1 rounded-lg hover:bg-slate-100 text-slate-500">
             <i data-lucide="x" class="w-4 h-4"></i>
@@ -4144,6 +4145,109 @@
           showToast(count ? `전체 자막 ${delta > 0 ? '+' : ''}${delta}초 이동` : '시간 태그([00:00])가 있는 줄이 없습니다.');
         });
       });
+
+      // Hybrid Auto-Sync (1: Online LRCLIB timestamp transplant -> 2: Smart char-weight duration distribution)
+      if ($('autoSyncLyricsBtn')) {
+        $('autoSyncLyricsBtn').addEventListener('click', async () => {
+          const ta = $('lyricsEditTextarea');
+          const trk = currentTrackIdx >= 0 ? musicTracks[currentTrackIdx] : null;
+          if (!ta || !trk) {
+            showToast(currentLang === 'en' ? 'Select a track first.' : currentLang === 'ja' ? '先に曲を選択してください。' : '먼저 곡을 선택해 주세요.');
+            return;
+          }
+          const rawLines = (ta.value || '').split(/\r?\n/);
+          const cleanLines = rawLines.map((l) => l.replace(/^\[\d{1,3}:\d{2}(?:[.:]\d{1,3})?\]\s*/, '').trim());
+          const nonEmptyIndices = [];
+          cleanLines.forEach((txt, idx) => { if (txt) nonEmptyIndices.push(idx); });
+          if (nonEmptyIndices.length === 0) {
+            showToast(currentLang === 'en' ? 'Paste or load lyrics first.' : currentLang === 'ja' ? '先に歌詞を入力または読み込んでください。' : '먼저 가사를 입력하거나 파일을 불러와 주세요.');
+            return;
+          }
+
+          const btn = $('autoSyncLyricsBtn');
+          const origBtnText = btn.textContent;
+          btn.disabled = true;
+          btn.textContent = currentLang === 'en' ? '⏳ Syncing...' : currentLang === 'ja' ? '⏳ 同期中...' : '⏳ 자동 싱크 중...';
+
+          const cleanQuery = (trk.name || '')
+            .replace(/\[[^\]]*\]|\([^)]*\)|lyrics|han_rom_eng|가사|클린 음원 버전|\.(mp3|m4a|wav|flac|ogg|m4a)/gi, ' ')
+            .replace(/\s+/g, ' ').trim() || trk.name;
+
+          let transplanted = false;
+          try {
+            const res = await fetch('https://lrclib.net/api/search?q=' + encodeURIComponent(cleanQuery));
+            const list = await res.json();
+            if (Array.isArray(list)) {
+              const syncedCandidates = list.filter((x) => x && x.syncedLyrics);
+              if (syncedCandidates.length > 0) {
+                const durSec = getNowDurationSec();
+                syncedCandidates.sort((a, b) => {
+                  const da = durSec > 0 && a.duration ? Math.abs(a.duration - durSec) : 0;
+                  const db = durSec > 0 && b.duration ? Math.abs(b.duration - durSec) : 0;
+                  return da - db;
+                });
+                const best = syncedCandidates[0];
+                const parsedOnline = parseLyricsText(best.syncedLyrics).filter((x) => x.time !== null && x.text);
+                if (parsedOnline.length > 0) {
+                  const nDoc = nonEmptyIndices.length;
+                  const nOn = parsedOnline.length;
+                  const resultLines = [...cleanLines];
+                  if (nDoc === nOn) {
+                    for (let k = 0; k < nDoc; k++) {
+                      const li = nonEmptyIndices[k];
+                      resultLines[li] = formatLrcTag(parsedOnline[k].time) + cleanLines[li];
+                    }
+                  } else {
+                    for (let k = 0; k < nDoc; k++) {
+                      const li = nonEmptyIndices[k];
+                      const mappedIdx = Math.min(nOn - 1, Math.round((k / Math.max(1, nDoc - 1)) * (nOn - 1)));
+                      resultLines[li] = formatLrcTag(parsedOnline[mappedIdx].time) + cleanLines[li];
+                    }
+                  }
+                  ta.value = resultLines.join('\n');
+                  transplanted = true;
+                  if (isTapSyncMode) renderTapSyncView();
+                  showToast(currentLang === 'en'
+                    ? 'Online timestamps applied! Adjust with ±0.5s if needed.'
+                    : currentLang === 'ja'
+                      ? 'オンライン同期時間を適用しました！必要なら±0.5sで微調整できます。'
+                      : '온라인 싱크 타임스탬프를 입혔습니다! 미세 조정 후 저장하세요.');
+                }
+              }
+            }
+          } catch (e) {}
+
+          if (!transplanted) {
+            const durSec = getNowDurationSec();
+            const totalDur = durSec > 10 ? durSec : Math.max(60, nonEmptyIndices.length * 3.8);
+            const introSec = Math.min(totalDur * 0.12, 10.0);
+            const outroSec = Math.min(totalDur * 0.06, 5.0);
+            const spanSec = Math.max(10, totalDur - introSec - outroSec);
+
+            const weights = nonEmptyIndices.map((li) => Math.max(4, cleanLines[li].length + 4));
+            const totalWeight = weights.reduce((a, b) => a + b, 0);
+
+            let accWeight = 0;
+            const resultLines = [...cleanLines];
+            for (let k = 0; k < nonEmptyIndices.length; k++) {
+              const li = nonEmptyIndices[k];
+              const tSec = introSec + (accWeight / totalWeight) * spanSec;
+              resultLines[li] = formatLrcTag(tSec) + cleanLines[li];
+              accWeight += weights[k];
+            }
+            ta.value = resultLines.join('\n');
+            if (isTapSyncMode) renderTapSyncView();
+            showToast(currentLang === 'en'
+              ? 'Smart auto-timing generated! Fine-tune with ±0.5s or Tap Sync.'
+              : currentLang === 'ja'
+                ? '曲の長さ・文字数比率で自動タイムを生成しました！'
+                : '곡 길이·글자 수 비례 자동 싱크를 생성했습니다! (±0.5s·탭 싱크로 미세 조정 가능)');
+          }
+
+          btn.disabled = false;
+          btn.textContent = origBtnText;
+        });
+      }
 
       const closeLyricsEdit = () => {
         setTapSyncMode(false);
