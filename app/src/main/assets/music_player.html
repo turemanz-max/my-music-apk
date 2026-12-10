@@ -954,6 +954,10 @@
           <span id="rcSetDefaultLbl" class="text-[11px] font-bold text-amber-900">저장 후 휴대폰 기본 벨소리로 바로 설정</span>
           <input id="rcSetDefaultChk" type="checkbox" checked class="w-4 h-4 accent-amber-600 cursor-pointer shrink-0" />
         </label>
+        <div id="rcErrorBox" class="hidden p-2.5 rounded-xl bg-rose-50 border border-rose-300 text-[11px] text-rose-800 space-y-1">
+          <div class="font-bold text-rose-700">저장 오류 안내</div>
+          <div id="rcErrorDetailTxt" class="leading-relaxed break-all"></div>
+        </div>
         <div id="rcPermNotice" class="hidden p-2.5 rounded-xl bg-rose-50 border border-rose-200 text-[11px] text-rose-700 space-y-1.5">
           <div id="rcPermNoticeTxt">기본 벨소리 변경을 위해 '시스템 설정 수정' 권한 허용이 필요합니다.</div>
           <button id="rcOpenPermBtn" type="button" class="px-3 py-1 rounded-lg bg-rose-600 text-white font-bold">권한 설정 열기</button>
@@ -2327,6 +2331,8 @@
         rcTargetTrack = trk;
         stopRcPreview();
         if ($('rcPermNotice')) $('rcPermNotice').classList.add('hidden');
+        if ($('rcErrorBox')) $('rcErrorBox').classList.add('hidden');
+        if ($('rcErrorDetailTxt')) $('rcErrorDetailTxt').textContent = '';
         if ($('rcModalTitle')) {
           $('rcModalTitle').textContent = currentLang === 'en' ? 'Ringtone Cutter & Save' : currentLang === 'ja' ? '着信音カッター・保存' : '벨소리 자르기 · 저장';
         }
@@ -2440,14 +2446,25 @@
           const setDefault = Boolean($('rcSetDefaultChk')?.checked);
           stopRcPreview();
 
+          const showRcErr = (detailMsg) => {
+            if ($('rcErrorDetailTxt')) $('rcErrorDetailTxt').textContent = detailMsg;
+            if ($('rcErrorBox')) $('rcErrorBox').classList.remove('hidden');
+            showToast(detailMsg);
+          };
+
           if (rcTargetTrack.androidUri && hasAndroidBridge() && window.ShiftAndroid.cutAndSaveRingtone) {
+            if ($('rcErrorBox')) $('rcErrorBox').classList.add('hidden');
             try {
               const rawRes = window.ShiftAndroid.cutAndSaveRingtone(rcTargetTrack.androidUri, outTitle, sMs, eMs, setDefault);
               const res = JSON.parse(rawRes || '{}');
               if (res.ok) {
                 if (res.needPermission && $('rcPermNotice')) {
                   $('rcPermNotice').classList.remove('hidden');
-                  showToast('파일은 저장되었습니다. 기본 벨소리 지정 권한을 허용해 주세요.');
+                  showRcErr(res.message || '파일은 저장되었습니다. 기본 벨소리 지정 권한을 허용해 주세요.');
+                  return;
+                }
+                if (res.error === 'RINGTONE_APPLY_FAILED') {
+                  showRcErr(res.message || '파일은 저장되었으나 기본 벨소리 설정에 실패했습니다.');
                   return;
                 }
                 closeRingtoneCutterModal();
@@ -2455,13 +2472,15 @@
                   ? `'${res.fileName}' 저장 및 휴대폰 기본 벨소리로 설정되었습니다!`
                   : `'${res.fileName}' 오디오 파일로 저장되었습니다.`);
               } else {
-                showToast('벨소리 저장 중 오류가 발생했습니다: ' + (res.error || ''));
+                const errDetail = res.message || ('벨소리 저장 실패 (' + (res.error || '알 수 없는 오류') + ')');
+                showRcErr(errDetail);
               }
             } catch (err) {
-              showToast('벨소리 자르기 처리 중 오류가 발생했습니다.');
+              const parseErr = '결과 처리 중 오류가 발생했습니다 (' + (err && err.message ? err.message : '응답 오류') + ').';
+              showRcErr(parseErr);
             }
           } else {
-            showToast('벨소리 자르기·저장은 안드로이드 앱(자동 스캔 곡)에서 지원됩니다.');
+            showRcErr('내 폰 음악 [자동 스캔]으로 추가된 곡에서만 벨소리 자르기·저장이 지원됩니다.');
           }
         });
       }
