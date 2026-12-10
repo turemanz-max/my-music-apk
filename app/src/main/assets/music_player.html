@@ -43,6 +43,10 @@
     html.dark .music-active-row .text-slate-400 { color: #cbd5e1 !important; }
     html.dark .hover\:bg-slate-50:hover { background-color: #1e293b !important; }
     html.dark .border-indigo-200, html.dark .border-indigo-100 { border-color: rgba(99, 102, 241, 0.4) !important; }
+    html.dark #musicDeleteBar { background-color: rgba(136, 19, 55, 0.34) !important; border-color: rgba(244, 63, 94, 0.35) !important; }
+    html.dark #musicDeleteBar #musicDeleteHintTxt { color: #fda4af !important; }
+    html.dark #musicReorderHintBar { background-color: rgba(49, 46, 129, 0.42) !important; border-color: rgba(129, 140, 248, 0.35) !important; }
+    html.dark #musicReorderHintBar #musicReorderHintTxt { color: #c7d2fe !important; }
     html.dark .text-indigo-900, html.dark .text-indigo-800, html.dark .text-indigo-700, html.dark .text-indigo-600 { color: #a5b4fc !important; }
 
     /* Light Skin Contrast Rules (v55) */
@@ -99,7 +103,7 @@
 </head>
 <body class="h-dvh flex flex-col overflow-hidden bg-slate-50 text-slate-900 antialiased">
 
-  <main class="flex-1 min-h-0 w-full max-w-4xl mx-auto px-2.5 sm:px-4 pt-2 pb-12 sm:pb-14 flex flex-col overflow-hidden">
+  <main class="flex-1 min-h-0 w-full max-w-4xl mx-auto px-2.5 sm:px-4 pt-2 pb-2.5 sm:pb-3 flex flex-col overflow-hidden">
       <div id="tabMusicSection" class="flex-1 min-h-0 flex flex-col">
         <div id="localMusicPanel" class="flex-1 min-h-0 flex flex-col gap-2">
 
@@ -193,6 +197,26 @@
                 <button type="button" data-sort-mode="alpha" class="sort-mode-pill shrink-0 px-2.5 py-1 rounded-full text-[11px] font-bold border transition-colors">가나다순</button>
               </div>
 
+              <!-- Top-Docked Reorder & Delete Action Bars (Placed directly under slim header bar; never covers mini-player or bottom banner slot) -->
+              <div id="musicReorderHintBar" class="hidden rounded-xl px-2.5 py-2 bg-indigo-50/95 border border-indigo-200 flex flex-wrap items-center justify-between gap-2">
+                <span id="musicReorderHintTxt" class="text-[11px] font-semibold text-indigo-800">이동할 곡을 선택(다중 가능) 후 ▲▼·TOP을 누르세요. (<span id="reorderSelCount">0</span>)</span>
+                <div class="flex items-center gap-1.5 shrink-0">
+                  <button id="reorderMoveUpBtn" type="button" class="w-9 h-8 rounded-lg bg-white border border-indigo-200 hover:bg-indigo-100 text-indigo-700 text-sm font-extrabold flex items-center justify-center shadow-sm active:scale-95 transition-transform" title="위로">▲</button>
+                  <button id="reorderMoveDownBtn" type="button" class="w-9 h-8 rounded-lg bg-white border border-indigo-200 hover:bg-indigo-100 text-indigo-700 text-sm font-extrabold flex items-center justify-center shadow-sm active:scale-95 transition-transform" title="아래로">▼</button>
+                  <button id="reorderMoveTopBtn" type="button" class="px-2.5 h-8 rounded-lg bg-white border border-indigo-200 hover:bg-indigo-100 text-indigo-700 text-[11px] font-extrabold flex items-center justify-center shadow-sm active:scale-95 transition-transform" title="맨 위로">TOP</button>
+                  <button id="doneReorderModeBtn" type="button" class="px-3 h-8 rounded-lg text-[11px] font-extrabold bg-indigo-600 text-white hover:bg-indigo-700 shadow-sm active:scale-95 transition-transform">완료</button>
+                </div>
+              </div>
+
+              <div id="musicDeleteBar" class="hidden rounded-xl px-2.5 py-2 bg-rose-50/95 border border-rose-200 flex flex-wrap items-center justify-between gap-2">
+                <span id="musicDeleteHintTxt" class="text-[11px] font-semibold text-rose-700">삭제할 곡을 선택하거나 휴지통을 누르세요.</span>
+                <div class="flex items-center gap-1.5 shrink-0">
+                  <button id="deleteSelectedTracksBtn" type="button" class="px-2.5 py-1.5 rounded-lg text-[11px] font-bold bg-rose-600 text-white hover:bg-rose-700 transition-colors">선택 삭제</button>
+                  <button id="deleteAllTracksBtn" type="button" class="px-2.5 py-1.5 rounded-lg text-[11px] font-semibold bg-white text-rose-600 border border-rose-200 hover:bg-rose-100 transition-colors">전체 삭제</button>
+                  <button id="doneDeleteModeBtn" type="button" class="px-2.5 py-1.5 rounded-lg text-[11px] font-semibold bg-slate-800 text-white hover:bg-slate-900 transition-colors">완료</button>
+                </div>
+              </div>
+
               <div id="ytModeHeaderBar" class="hidden flex-col gap-1.5 py-0.5">
                 <div class="flex items-center justify-between gap-2">
                   <div class="flex items-center gap-1.5 min-w-0">
@@ -210,28 +234,13 @@
               </div>
             </div>
 
-            <div id="musicReorderHintBar" class="hidden fixed bottom-2 inset-x-0 z-30 mx-auto max-w-6xl px-4 py-2.5 bg-indigo-50/95 backdrop-blur border-t border-indigo-200 shadow-[0_-6px_20px_rgba(15,23,42,0.12)] flex flex-wrap items-center justify-between gap-2">
-              <span id="musicReorderHintTxt" class="text-[11px] font-semibold text-indigo-800">이동할 곡을 선택(다중 가능) 후 ▲▼·TOP을 누르세요. (<span id="reorderSelCount">0</span>)</span>
-              <div class="flex items-center gap-1.5 shrink-0">
-                <button id="reorderMoveUpBtn" type="button" class="w-11 h-10 rounded-xl bg-white border border-indigo-200 hover:bg-indigo-100 text-indigo-700 text-base font-extrabold flex items-center justify-center shadow-sm active:scale-95 transition-transform" title="위로">▲</button>
-                <button id="reorderMoveDownBtn" type="button" class="w-11 h-10 rounded-xl bg-white border border-indigo-200 hover:bg-indigo-100 text-indigo-700 text-base font-extrabold flex items-center justify-center shadow-sm active:scale-95 transition-transform" title="아래로">▼</button>
-                <button id="reorderMoveTopBtn" type="button" class="px-3 h-10 rounded-xl bg-white border border-indigo-200 hover:bg-indigo-100 text-indigo-700 text-xs font-extrabold flex items-center justify-center shadow-sm active:scale-95 transition-transform" title="맨 위로">TOP</button>
-                <button id="doneReorderModeBtn" type="button" class="px-3.5 h-10 rounded-xl text-xs font-extrabold bg-indigo-600 text-white hover:bg-indigo-700 shadow-sm active:scale-95 transition-transform">완료</button>
-              </div>
-            </div>
 
-            <div id="musicDeleteBar" class="hidden fixed bottom-2 inset-x-0 z-30 mx-auto max-w-6xl px-4 py-2.5 bg-rose-50/95 backdrop-blur border-t border-rose-200 shadow-[0_-6px_20px_rgba(15,23,42,0.12)] flex flex-wrap items-center justify-between gap-2">
-              <span id="musicDeleteHintTxt" class="text-xs font-semibold text-rose-700">삭제할 곡을 선택하거나 휴지통을 누르세요.</span>
-              <div class="flex items-center gap-1.5 shrink-0">
-                <button id="deleteSelectedTracksBtn" type="button" class="px-2.5 py-1 rounded-lg text-xs font-bold bg-rose-600 text-white hover:bg-rose-700 transition-colors">선택 삭제</button>
-                <button id="deleteAllTracksBtn" type="button" class="px-2.5 py-1 rounded-lg text-xs font-semibold bg-white text-rose-600 border border-rose-200 hover:bg-rose-100 transition-colors">전체 삭제</button>
-                <button id="doneDeleteModeBtn" type="button" class="px-2.5 py-1 rounded-lg text-xs font-semibold bg-slate-800 text-white hover:bg-slate-900 transition-colors">완료</button>
-              </div>
-            </div>
 
             <div id="musicPlaylistContainer" class="flex-1 min-h-0 overflow-y-auto divide-y divide-slate-100">
               <!-- Populated by JS -->
             </div>
+            <!-- Reserved Banner Slot for YouTube Tab Footer (hidden until ad SDK enabled; excluded from expanded player) -->
+            <div id="ytBottomBannerSlot" data-banner-slot="youtube-footer" class="hidden shrink-0 w-full min-h-[52px] border-t border-slate-200 bg-slate-50/90 flex items-center justify-center overflow-hidden"></div>
           </div>
 
           <!-- Docked Expanded Mini Player (with EQ / Shuffle / Repeat / Seek) -->
@@ -299,6 +308,9 @@
               <span id="musicVolumeLabel">85%</span>
             </div>
           </div>
+
+          <!-- Reserved Banner Slot for Compact Main Screen Footer (hidden until ad SDK enabled; excluded from expanded player) -->
+          <div id="miniPlayerBottomBannerSlot" data-banner-slot="compact-footer" class="hidden shrink-0 w-full min-h-[52px] rounded-2xl border border-slate-200 bg-white/95 flex items-center justify-center overflow-hidden"></div>
 
         </div>
       </div>
@@ -951,9 +963,13 @@
         </div>
 
         <label for="rcSetDefaultChk" class="flex items-center justify-between gap-2 p-2.5 rounded-xl bg-amber-50/70 border border-amber-200 cursor-pointer">
-          <span id="rcSetDefaultLbl" class="text-[11px] font-bold text-amber-900">저장 후 휴대폰 기본 벨소리로 바로 설정</span>
+          <span id="rcSetDefaultLbl" class="text-[11px] font-bold text-amber-900">저장 후 기본 벨소리로 지정 (시스템 설정 변경 권한 필요)</span>
           <input id="rcSetDefaultChk" type="checkbox" checked class="w-4 h-4 accent-amber-600 cursor-pointer shrink-0" />
         </label>
+        <div id="rcGuideNotice" class="p-2.5 rounded-xl bg-slate-100 border border-slate-200 text-[11px] text-slate-600 space-y-1 leading-relaxed">
+          <div id="rcFormatGuideTxt">• 내 폰 음악 [자동 스캔] 곡을 잘라 <strong>.m4a</strong> 형식으로 Ringtones(또는 Music) 폴더에 저장하며, 일반 음악 스캔 목록에는 중복 등록되지 않습니다.</div>
+          <div id="rcCopyrightGuideTxt">• 본인이 합법적으로 보유한 음원을 개인 벨소리·알림음 용도로만 사용해 주세요. 추출 파일의 공유·배포에 따른 책임은 사용자에게 있습니다.</div>
+        </div>
         <div id="rcErrorBox" class="hidden p-2.5 rounded-xl bg-rose-50 border border-rose-300 text-[11px] text-rose-800 space-y-1">
           <div class="font-bold text-rose-700">저장 오류 안내</div>
           <div id="rcErrorDetailTxt" class="leading-relaxed break-all"></div>
@@ -2078,6 +2094,7 @@
       function toggleMusicDeleteMode(forceVal) {
         isMusicDeleteMode = typeof forceVal === 'boolean' ? forceVal : !isMusicDeleteMode;
         if (!isMusicDeleteMode) selectedDeleteIds.clear();
+        if (isMusicDeleteMode && isMusicReorderMode) toggleMusicReorderMode(false);
         if ($('musicDeleteBar')) $('musicDeleteBar').classList.toggle('hidden', !isMusicDeleteMode);
       if ($('musicDeleteModeBtn')) {
           $('musicDeleteModeBtn').className = isMusicDeleteMode
@@ -2335,6 +2352,27 @@
         if ($('rcErrorDetailTxt')) $('rcErrorDetailTxt').textContent = '';
         if ($('rcModalTitle')) {
           $('rcModalTitle').textContent = currentLang === 'en' ? 'Ringtone Cutter & Save' : currentLang === 'ja' ? '着信音カッター・保存' : '벨소리 자르기 · 저장';
+        }
+        if ($('rcSetDefaultLbl')) {
+          $('rcSetDefaultLbl').textContent = currentLang === 'en'
+            ? 'Set as default ringtone after saving (requires Modify System Settings permission)'
+            : currentLang === 'ja'
+              ? '保存後にデフォルト着信音に設定（システム設定の変更権限が必要）'
+              : '저장 후 기본 벨소리로 지정 (시스템 설정 변경 권한 필요)';
+        }
+        if ($('rcFormatGuideTxt')) {
+          $('rcFormatGuideTxt').innerHTML = currentLang === 'en'
+            ? '• Trims auto-scanned local audio and saves as <strong>.m4a</strong> in Ringtones (or Music) without cluttering your music scan list.'
+            : currentLang === 'ja'
+              ? '• 自動スキャン曲をトリミングして <strong>.m4a</strong> 形式で Ringtones（または Music）に保存し、音楽スキャン一覧には重複登録されません。'
+              : '• 내 폰 음악 [자동 스캔] 곡을 잘라 <strong>.m4a</strong> 형식으로 Ringtones(또는 Music) 폴더에 저장하며, 일반 음악 스캔 목록에는 중복 등록되지 않습니다.';
+        }
+        if ($('rcCopyrightGuideTxt')) {
+          $('rcCopyrightGuideTxt').textContent = currentLang === 'en'
+            ? '• Please use only audio files you legally own for personal ringtone use. Sharing or distributing extracted files is prohibited.'
+            : currentLang === 'ja'
+              ? '• ご自身が適法に保有する音源の個人着信音用途にのみご利用ください。抽出したファイルの共有・配布は禁止されています。'
+              : '• 본인이 합법적으로 보유한 음원을 개인 벨소리·알림음 용도로만 사용해 주세요. 추출 파일의 공유·배포에 따른 책임은 사용자에게 있습니다.';
         }
         if ($('rcTitleInput')) $('rcTitleInput').value = `${trk.name}_벨소리`;
 
@@ -2836,6 +2874,8 @@
 
       document.querySelectorAll('.lib-tab-btn').forEach((btn) => {
         btn.addEventListener('click', () => {
+          if (isMusicDeleteMode) toggleMusicDeleteMode(false);
+          if (isMusicReorderMode) toggleMusicReorderMode(false);
           const clickedTab = btn.getAttribute('data-lib-tab') || 'tracks';
           currentLibTab = (clickedTab !== 'tracks' && currentLibTab === clickedTab) ? 'tracks' : clickedTab;
           selectedAlbumFilter = null;
@@ -5291,6 +5331,10 @@
               desc: '상단 도구(▼)의 [유튜브] 버튼으로 유튜브를 바로 열 수 있으며, 곡별 메뉴(⋮)에서 해당 곡 제목으로 유튜브 검색 결과를 즉시 찾아볼 수 있습니다.'
             },
             {
+              name: '벨소리 자르기 · 저장 (개인 소장 음원 전용)',
+              desc: '곡 메뉴(⋮)의 [벨소리 자르기 · 저장]에서 시작·끝 위치와 구간 미리듣기를 지정해 .m4a 파일로 저장하고 기본 벨소리(시스템 설정 변경 권한 필요)로 설정할 수 있습니다. 저장된 벨소리는 일반 음악 자동 스캔 목록에 중복 등록되지 않으며, 합법적으로 보유한 음원을 개인 벨소리 용도로만 사용해 주세요.'
+            },
+            {
               name: '자막 찾기 & 자동·수동 싱크 맞추기',
               desc: '큰 화면의 [가사 · 자막] 탭에서 ① [✨ 자동]으로 온라인 싱크 자막/일반 가사를 검색해 후보 중 고르거나, ② [🔍 검색]으로 직접 찾고, ③ [.LRC] 버튼으로 기기 내 .lrc/.srt 파일을 불러올 수 있습니다. [✏️ 입력] 창에서는 상단 [⚡ 자동 싱크] 버튼으로 저장된 가사 문서에 온라인 타임스탬프 또는 곡 길이·글자 수 비례 시간을 자동 생성할 수 있으며, 재생바(-5s/-1s/⏯/+1s/+5s), 전체 싱크 이동(-2s~+2s), [⏱ 탭 싱크 모드](줄별 시간 찍기 / 시간 지우기)로 미세 조정이 가능합니다. (가사 펼침·싱크 편집 중에는 슬라이드 화면 축소가 잠깁니다.) 하단 [자막] 체크박스를 켜면 비주얼 화면에 실시간 3줄 자막이 표시됩니다.'
             }
@@ -5321,6 +5365,10 @@
               desc: 'Use [YouTube] in Top Tools (▼) to launch YouTube anytime, or open any song\'s menu (⋮) to search that track directly on YouTube.'
             },
             {
+              name: 'Ringtone Cutter & Save (Personal Use Only)',
+              desc: 'Open a track menu (⋮) → [Ringtone Cutter & Save] to trim a segment, preview it, save as .m4a, and optionally set it as your default ringtone (requires Modify System Settings permission). Saved ringtones are excluded from music auto-scan. Use only legally owned audio for personal ringtone use.'
+            },
+            {
               name: 'Lyrics Search & Auto/Manual Sync',
               desc: 'In Expanded Player → [Lyrics · Sub], tap [✨ Auto] to fetch synced/plain lyrics, [🔍 Search] to look up manually, or [.LRC] to load local .lrc/.srt files. In [✏️ Edit], tap [⚡ 자동 싱크] to auto-apply online timestamps or generate smart duration-proportional timing for saved lyrics, then fine-tune using seek controls (-5s/-1s/⏯/+1s/+5s), global offset (-2s to +2s), or [⏱ Tap Sync Mode]. (Swipe-to-minimize is locked while viewing full lyrics or editing sync.) Toggle [Sub] at the bottom to show/hide 3-line live subtitles on the visual screen.'
             }
@@ -5349,6 +5397,10 @@
             {
               name: 'YouTube ショートカット & 曲検索',
               desc: '上部ツール(▼)の [YouTube] からすぐ開けるほか、各曲メニュー(⋮)からその曲名をYouTubeで直接検索できます。'
+            },
+            {
+              name: '着信音カッター・保存（個人利用専用）',
+              desc: '曲メニュー(⋮)の [着信音カッター・保存] から開始・終了位置と試聴を指定して .m4a で保存し、デフォルト着信音（システム設定の変更権限が必要）に設定できます。保存した着信音は音楽自動スキャンには重複登録されません。適法に保有する音源の個人利用にのみご使用ください。'
             },
             {
               name: '歌詞・字幕検索と自動・手動シンク調整',
