@@ -28,8 +28,12 @@ import android.os.Binder
 import android.os.Build
 import android.os.IBinder
 import android.os.Looper
+import android.os.Handler
 import android.os.PowerManager
 import android.provider.MediaStore
+import android.telephony.PhoneStateListener
+import android.telephony.TelephonyCallback
+import android.telephony.TelephonyManager
 import android.support.v4.media.MediaMetadataCompat
 import android.support.v4.media.session.MediaSessionCompat
 import android.support.v4.media.session.PlaybackStateCompat
@@ -79,11 +83,112 @@ class MusicPlaybackService : Service() {
     private var hasAudioFocus: Boolean = false
     private var pausedByTransientFocus: Boolean = false
     private var pausedByPermanentFocus: Boolean = false
+    private val checkpointHandler = Handler(Looper.getMainLooper())
+    private val checkpointRunnable = object : Runnable {
+        override fun run() {
+            if (isPlayingState) {
+                savePlaybackCheckpoint()
+                checkpointHandler.postDelayed(this, 2500L)
+            }
+        }
+    }
+
+    @Volatile var isCallActiveInService: Boolean = false
+        private set
+    private var wasPlayingBeforeCallInService: Boolean = false
+    @Suppress("DEPRECATION")
+    private var svcLegacyPhoneListener: PhoneStateListener? = null
+    private var svcModernTelephonyCallback: Any? = null
+
+    private fun handleServiceCallState(state: Int) {
+        when (state) {
+            TelephonyManager.CALL_STATE_RINGING,
+            TelephonyManager.CALL_STATE_OFFHOOK -> {
+                if (!isCallActiveInService) {
+                    isCallActiveInService = true
+                    wasPlayingBeforeCallInService = isPlayingState
+                    if (isPlayingState) {
+                        savePlaybackCheckpoint()
+                        pauseTrack(clearAutoResumeFlags = false)
+                    }
+                }
+            }
+            TelephonyManager.CALL_STATE_IDLE -> {
+                if (isCallActiveInService) {
+                    isCallActiveInService = false
+                    val shouldResume = wasPlayingBeforeCallInService
+                    wasPlayingBeforeCallInService = false
+                    if (shouldResume) {
+                        resumeOrStartFirst()
+                    }
+                }
+            }
+        }
+    }
+
+    private fun registerServiceCallObserver() {
+        try {
+            val tm = getSystemService(Context.TELEPHONY_SERVICE) as? TelephonyManager ?: return
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+                val cb = object : TelephonyCallback(), TelephonyCallback.CallStateListener {
+                    override fun onCallStateChanged(state: Int) {
+                        handleServiceCallState(state)
+                    }
+                }
+                svcModernTelephonyCallback = cb
+                tm.registerTelephonyCallback(mainExecutor, cb)
+            } else {
+                @Suppress("DEPRECATION")
+                val l = object : PhoneStateListener() {
+                    @Deprecated("Deprecated in Java")
+                    override fun onCallStateChanged(state: Int, phoneNumber: String?) {
+                        handleServiceCallState(state)
+                    }
+                }
+                svcLegacyPhoneListener = l
+                @Suppress("DEPRECATION")
+                tm.listen(l, PhoneStateListener.LISTEN_CALL_STATE)
+            }
+        } catch (_: Exception) {}
+    }
+
+    private fun unregisterServiceCallObserver() {
+        try {
+            val tm = getSystemService(Context.TELEPHONY_SERVICE) as? TelephonyManager ?: return
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+                (svcModernTelephonyCallback as? TelephonyCallback)?.let { tm.unregisterTelephonyCallback(it) }
+            } else {
+                @Suppress("DEPRECATION")
+                svcLegacyPhoneListener?.let { tm.listen(it, PhoneStateListener.LISTEN_NONE) }
+            }
+        } catch (_: Exception) {}
+    }
+
+    fun savePlaybackCheckpoint(overridePosMs: Int? = null) {
+        try {
+            val tr = tracks.getOrNull(currentIndex)
+            val pos = overridePosMs ?: getPositionMs()
+            val prefs = getSharedPreferences("shift_music_prefs", Context.MODE_PRIVATE)
+            val ed = prefs.edit()
+                .putInt("last_track_idx", currentIndex.coerceAtLeast(0))
+                .putInt("last_position_ms", pos.coerceAtLeast(0))
+                .putBoolean("last_was_playing", isPlayingState)
+            if (tr != null) {
+                ed.putString("last_track_uri", tr.uri.toString())
+                ed.putString("last_track_title", currentTitleText.ifBlank { tr.title })
+            } else if (currentTitleText.isNotBlank()) {
+                ed.putString("last_track_title", currentTitleText)
+            }
+            ed.apply()
+        } catch (_: Exception) {}
+    }
+
     private val audioFocusListener = AudioManager.OnAudioFocusChangeListener { change ->
         when (change) {
             AudioManager.AUDIOFOCUS_LOSS -> {
                 hasAudioFocus = false
                 if (isPlayingState) {
+                    savePlaybackCheckpoint()
                     pausedByPermanentFocus = true
                     pausedByTransientFocus = false
                     pauseTrack()
@@ -92,13 +197,14 @@ class MusicPlaybackService : Service() {
             AudioManager.AUDIOFOCUS_LOSS_TRANSIENT,
             AudioManager.AUDIOFOCUS_LOSS_TRANSIENT_CAN_DUCK -> {
                 if (isPlayingState) {
+                    savePlaybackCheckpoint()
                     pausedByTransientFocus = true
                     pauseTrack()
                 }
             }
             AudioManager.AUDIOFOCUS_GAIN -> {
                 hasAudioFocus = true
-                if (!isPlayingState && (pausedByTransientFocus || pausedByPermanentFocus)) {
+                if (!isPlayingState && !isCallActiveInService && (pausedByTransientFocus || pausedByPermanentFocus)) {
                     pausedByTransientFocus = false
                     pausedByPermanentFocus = false
                     resumeOrStartFirst()
@@ -174,7 +280,28 @@ class MusicPlaybackService : Service() {
             registerReceiver(becomingNoisyReceiver, noisyFilter)
         }
         loadSyncedOrScan()
+        restoreSavedCheckpointState()
+        registerServiceCallObserver()
         updateMediaSession(PlaybackStateCompat.STATE_PAUSED)
+    }
+
+    private fun restoreSavedCheckpointState() {
+        val prefs = getSharedPreferences("shift_music_prefs", Context.MODE_PRIVATE)
+        val savedUri = prefs.getString("last_track_uri", "") ?: ""
+        val savedIdx = prefs.getInt("last_track_idx", -1)
+        val savedTitle = prefs.getString("last_track_title", "") ?: ""
+        if (savedUri.isNotBlank()) {
+            val found = tracks.indexOfFirst { it.uri.toString() == savedUri }
+            if (found >= 0) {
+                currentIndex = found
+                currentTitleText = savedTitle.ifBlank { tracks[found].title }
+                return
+            }
+        }
+        if (savedIdx in tracks.indices) {
+            currentIndex = savedIdx
+            currentTitleText = savedTitle.ifBlank { tracks[savedIdx].title }
+        }
     }
 
     override fun onBind(intent: Intent?): IBinder = binder
@@ -432,6 +559,9 @@ class MusicPlaybackService : Service() {
             setupVisualizer(mediaPlayer!!.audioSessionId)
             isPlayingState = true
             mediaSession.isActive = true
+            savePlaybackCheckpoint(0)
+            checkpointHandler.removeCallbacks(checkpointRunnable)
+            checkpointHandler.postDelayed(checkpointRunnable, 2500L)
             updateMediaSession(PlaybackStateCompat.STATE_PLAYING, title)
             startForeground(NOTIF_ID, buildNotification(title))
             syncWidgetState()
@@ -444,11 +574,12 @@ class MusicPlaybackService : Service() {
     fun resumeOrStartFirst() {
         if (tracks.isEmpty()) loadSyncedOrScan()
         if (tracks.isEmpty()) return
+        val prefs = getSharedPreferences("shift_music_prefs", Context.MODE_PRIVATE)
         if (currentIndex < 0 || currentIndex >= tracks.size) {
-            val prefs = getSharedPreferences("shift_music_prefs", Context.MODE_PRIVATE)
-            val savedIdx = prefs.getInt("last_track_idx", 0)
-            playAt(if (savedIdx in tracks.indices) savedIdx else 0)
-            return
+            restoreSavedCheckpointState()
+            if (currentIndex < 0 || currentIndex >= tracks.size) {
+                currentIndex = 0
+            }
         }
         val mp = mediaPlayer
         if (mp != null) {
@@ -457,12 +588,21 @@ class MusicPlaybackService : Service() {
             ensureVisualizer()
             isPlayingState = true
             mediaSession.isActive = true
+            checkpointHandler.removeCallbacks(checkpointRunnable)
+            checkpointHandler.postDelayed(checkpointRunnable, 2500L)
             updateMediaSession(PlaybackStateCompat.STATE_PLAYING, currentTitleText)
             startForeground(NOTIF_ID, buildNotification(currentTitleText))
             syncWidgetState()
             onStateChanged?.invoke()
         } else {
+            val resumePosMs = prefs.getInt("last_position_ms", 0)
             playAt(currentIndex)
+            if (resumePosMs > 1000) {
+                try {
+                    mediaPlayer?.seekTo(resumePosMs)
+                    savePlaybackCheckpoint(resumePosMs)
+                } catch (_: Exception) {}
+            }
         }
     }
 
@@ -477,10 +617,13 @@ class MusicPlaybackService : Service() {
             pausedByTransientFocus = false
             pausedByPermanentFocus = false
         }
+        checkpointHandler.removeCallbacks(checkpointRunnable)
+        val posSnapshot = getPositionMs()
         try {
             mediaPlayer?.let { if (it.isPlaying) it.pause() }
         } catch (_: Exception) {}
         isPlayingState = false
+        savePlaybackCheckpoint(posSnapshot)
         updateMediaSession(PlaybackStateCompat.STATE_PAUSED, currentTitleText)
         try {
             stopForeground(STOP_FOREGROUND_DETACH)
@@ -567,6 +710,7 @@ class MusicPlaybackService : Service() {
     fun seekToMs(ms: Int) {
         try {
             mediaPlayer?.seekTo(ms)
+            savePlaybackCheckpoint(ms)
             updateMediaSession(
                 if (isPlayingState) PlaybackStateCompat.STATE_PLAYING else PlaybackStateCompat.STATE_PAUSED,
                 currentTitleText
@@ -761,6 +905,9 @@ class MusicPlaybackService : Service() {
     }
 
     override fun onDestroy() {
+        checkpointHandler.removeCallbacks(checkpointRunnable)
+        savePlaybackCheckpoint()
+        unregisterServiceCallObserver()
         try { unregisterReceiver(becomingNoisyReceiver) } catch (_: Exception) {}
         try { audioVisualizer?.enabled = false; audioVisualizer?.release() } catch (_: Exception) {}
         audioVisualizer = null
