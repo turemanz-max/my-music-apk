@@ -983,7 +983,7 @@
       let toastTimer = null;
       function showToast(msg) {
         const box = $('toastBox');
-        const txt = $('toastText');
+        const txt = $('toastText') || $('toastContent');
         if (!box || !txt) return;
         txt.textContent = msg;
         box.classList.remove('opacity-0');
@@ -2449,7 +2449,7 @@
           const showRcErr = (detailMsg) => {
             if ($('rcErrorDetailTxt')) $('rcErrorDetailTxt').textContent = detailMsg;
             if ($('rcErrorBox')) $('rcErrorBox').classList.remove('hidden');
-            showToast(detailMsg);
+            try { showToast(detailMsg); } catch (e) {}
           };
 
           if (rcTargetTrack.androidUri && hasAndroidBridge() && window.ShiftAndroid.cutAndSaveRingtone) {
@@ -2468,9 +2468,11 @@
                   return;
                 }
                 closeRingtoneCutterModal();
-                showToast(res.ringtoneSet
-                  ? `'${res.fileName}' 저장 및 휴대폰 기본 벨소리로 설정되었습니다!`
-                  : `'${res.fileName}' 오디오 파일로 저장되었습니다.`);
+                try {
+                  showToast(res.ringtoneSet
+                    ? `'${res.fileName}' 저장 및 휴대폰 기본 벨소리로 설정되었습니다!`
+                    : `'${res.fileName}' 오디오 파일로 저장되었습니다.`);
+                } catch (e) {}
               } else {
                 const errDetail = res.message || ('벨소리 저장 실패 (' + (res.error || '알 수 없는 오류') + ')');
                 showRcErr(errDetail);
