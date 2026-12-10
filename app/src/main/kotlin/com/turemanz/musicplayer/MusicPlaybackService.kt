@@ -487,7 +487,8 @@ class MusicPlaybackService : Service() {
         val sel = "${MediaStore.Audio.Media.IS_MUSIC} != 0"
         val junkKeywords = listOf(
             "call", "record", "voice", "sound", "notification", "ringtone",
-            "alarm", "kakaotalk", "whatsapp", "telegram", "통화", "녹음", "음성"
+            "alarm", "kakaotalk", "whatsapp", "telegram", "통화", "녹음", "음성",
+            "_벨소리", "_ringtone", "onsound_ringtone"
         )
         try {
             contentResolver.query(uri, proj, sel, null, "${MediaStore.Audio.Media.TITLE} ASC")?.use { c ->
@@ -505,7 +506,7 @@ class MusicPlaybackService : Service() {
                     val relPath = (if (pathCol >= 0) c.getString(pathCol) else "")?.lowercase() ?: ""
                     val title = c.getString(titleCol) ?: "Unknown"
                     val titleLower = title.lowercase()
-                    if (junkKeywords.any { relPath.contains(it) || titleLower.startsWith(it) }) continue
+                    if (junkKeywords.any { relPath.contains(it) || titleLower.contains(it) }) continue
                     val id = c.getLong(idCol)
                     val artist = c.getString(artistCol)?.takeIf { it.isNotBlank() && it != "<unknown>" } ?: ""
                     val album = (if (albumCol >= 0) c.getString(albumCol) else "")?.takeIf { it.isNotBlank() && it != "<unknown>" } ?: ""
