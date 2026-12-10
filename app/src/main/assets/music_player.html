@@ -193,12 +193,20 @@
                 <button type="button" data-sort-mode="alpha" class="sort-mode-pill shrink-0 px-2.5 py-1 rounded-full text-[11px] font-bold border transition-colors">가나다순</button>
               </div>
 
-              <div id="ytModeHeaderBar" class="hidden flex items-center justify-between gap-2 py-0.5">
-                <div class="flex items-center gap-1.5">
-                  <i data-lucide="youtube" class="w-4 h-4 text-rose-600"></i>
-                  <span id="ytModeHeaderTxt" class="text-sm font-bold text-slate-900">유튜브 연결</span>
+              <div id="ytModeHeaderBar" class="hidden flex-col gap-1.5 py-0.5">
+                <div class="flex items-center justify-between gap-2">
+                  <div class="flex items-center gap-1.5 min-w-0">
+                    <i data-lucide="youtube" class="w-4 h-4 text-rose-600 shrink-0"></i>
+                    <span id="ytModeHeaderTxt" class="text-sm font-bold text-slate-900 truncate">유튜브 연결</span>
+                    <span id="ytSavedCountBadge" class="text-xs font-bold text-rose-600 bg-rose-500/15 px-2 py-0.5 rounded-full shrink-0 tabular-nums">0</span>
+                  </div>
+                  <button id="ytBackToMusicBtn" type="button" class="px-2.5 py-1 rounded-lg text-xs font-semibold bg-slate-100 text-slate-700 hover:bg-slate-200 transition-colors shrink-0">← 내 음악</button>
                 </div>
-                <button id="ytBackToMusicBtn" type="button" class="px-2.5 py-1 rounded-lg text-xs font-semibold bg-slate-100 text-slate-700 hover:bg-slate-200 transition-colors">← 내 음악</button>
+                <div id="ytBookmarkSortBar" class="flex items-center gap-1.5 overflow-x-auto no-scrollbar pt-0.5">
+                  <button type="button" data-yt-sort="default" class="yt-sort-pill shrink-0 px-2.5 py-1 rounded-full text-[11px] font-bold border border-rose-600 bg-rose-600 text-white transition-colors">기본순</button>
+                  <button type="button" data-yt-sort="favorites" class="yt-sort-pill shrink-0 px-2.5 py-1 rounded-full text-[11px] font-semibold border border-slate-200 bg-slate-50 text-slate-700 hover:bg-slate-100 transition-colors">즐겨찾기순</button>
+                  <button type="button" data-yt-sort="alpha" class="yt-sort-pill shrink-0 px-2.5 py-1 rounded-full text-[11px] font-semibold border border-slate-200 bg-slate-50 text-slate-700 hover:bg-slate-100 transition-colors">가나다순</button>
+                </div>
               </div>
             </div>
 
@@ -856,6 +864,29 @@
       <div id="appHelpBody" class="flex-1 min-h-0 overflow-y-auto p-4 space-y-3 text-xs leading-relaxed text-slate-700"></div>
       <div class="px-4 py-2.5 border-t border-slate-100 flex justify-end shrink-0">
         <button id="doneAppHelpBtn" type="button" class="px-4 py-2 rounded-xl text-xs font-bold bg-indigo-600 text-white hover:bg-indigo-700">확인</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- YouTube Bookmark More Menu (⋮) -->
+  <div id="ytBookmarkMoreModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-950/60 backdrop-blur-sm p-4">
+    <div class="bg-zinc-900 text-white rounded-2xl max-w-xs w-full shadow-2xl border border-white/10 overflow-hidden">
+      <div class="px-4 py-3 border-b border-white/10">
+        <div id="ytMoreTitle" class="text-sm font-bold text-white truncate">목록 이름</div>
+        <div id="ytMoreTarget" class="text-[11px] text-zinc-400 truncate mt-0.5"></div>
+      </div>
+      <div class="divide-y divide-white/10 text-[13px] font-semibold">
+        <button id="ytMoreRenameBtn" type="button" class="w-full px-4 py-3.5 hover:bg-white/10 flex items-center gap-3 text-left transition-colors">
+          <i data-lucide="pencil" class="w-4 h-4 text-indigo-400 shrink-0"></i>
+          <span id="ytMoreRenameTxt">이름 변경</span>
+        </button>
+        <button id="ytMoreDeleteBtn" type="button" class="w-full px-4 py-3.5 hover:bg-rose-500/15 text-rose-400 flex items-center gap-3 text-left transition-colors">
+          <i data-lucide="trash-2" class="w-4 h-4 text-rose-400 shrink-0"></i>
+          <span id="ytMoreDeleteTxt">지우기</span>
+        </button>
+      </div>
+      <div class="p-2.5 border-t border-white/10 bg-zinc-950/50">
+        <button id="closeYtMoreBtn" type="button" class="w-full py-2 rounded-xl bg-white/10 hover:bg-white/15 text-xs font-bold text-zinc-200 transition-colors">닫기</button>
       </div>
     </div>
   </div>
@@ -2015,13 +2046,68 @@
       let isMusicReorderMode = false;
       let reorderSelectedIds = new Set();
 
+      let activeYtMoreId = null;
+      function closeYtBookmarkMore() {
+        activeYtMoreId = null;
+        if ($('ytBookmarkMoreModal')) {
+          $('ytBookmarkMoreModal').classList.add('hidden');
+          $('ytBookmarkMoreModal').classList.remove('flex');
+        }
+      }
+      function openYtBookmarkMore(id) {
+        const item = ytBookmarks.find((b) => b.id === id);
+        if (!item) return;
+        activeYtMoreId = id;
+        if ($('ytMoreTitle')) $('ytMoreTitle').textContent = item.title || '';
+        if ($('ytMoreTarget')) $('ytMoreTarget').textContent = item.target || '';
+        if ($('ytMoreRenameTxt')) {
+          $('ytMoreRenameTxt').textContent = currentLang === 'en' ? 'Rename' : currentLang === 'ja' ? '名前変更' : '이름 변경';
+        }
+        if ($('ytMoreDeleteTxt')) {
+          $('ytMoreDeleteTxt').textContent = currentLang === 'en' ? 'Delete' : currentLang === 'ja' ? '削除' : '지우기';
+        }
+        if ($('closeYtMoreBtn')) {
+          $('closeYtMoreBtn').textContent = currentLang === 'en' ? 'Close' : currentLang === 'ja' ? '閉じる' : '닫기';
+        }
+        if ($('ytBookmarkMoreModal')) {
+          $('ytBookmarkMoreModal').classList.remove('hidden');
+          $('ytBookmarkMoreModal').classList.add('flex');
+        }
+        if (window.lucide) lucide.createIcons();
+      }
+      if ($('closeYtMoreBtn')) $('closeYtMoreBtn').addEventListener('click', closeYtBookmarkMore);
+      if ($('ytBookmarkMoreModal')) {
+        $('ytBookmarkMoreModal').addEventListener('click', (e) => {
+          if (e.target === $('ytBookmarkMoreModal')) closeYtBookmarkMore();
+        });
+      }
+      if ($('ytMoreRenameBtn')) {
+        $('ytMoreRenameBtn').addEventListener('click', () => {
+          const id = activeYtMoreId;
+          closeYtBookmarkMore();
+          if (id) openRenameYtBookmarkModal(id);
+        });
+      }
+      if ($('ytMoreDeleteBtn')) {
+        $('ytMoreDeleteBtn').addEventListener('click', () => {
+          const id = activeYtMoreId;
+          closeYtBookmarkMore();
+          if (!id) return;
+          ytBookmarks = ytBookmarks.filter((b) => b.id !== id);
+          saveYtBookmarks();
+          renderPlaylist();
+          showToast(currentLang === 'en' ? 'Deleted from list.' : currentLang === 'ja' ? 'リストから削除しました。' : '저장된 목록에서 지웠습니다.');
+        });
+      }
+
       let renamingTrackId = null;
-      function openRenameTrackModal(id) {
-        const trk = musicTracks.find((t) => t.id === id);
-        if (!trk) return;
-        renamingTrackId = id;
+      let renamingYtBookmarkId = null;
+      function showRenameModalWithValue(initVal, customTitle) {
+        if ($('renameTrackTitle')) {
+          $('renameTrackTitle').textContent = customTitle || ((MUSIC_I18N[currentLang] || MUSIC_I18N.ko).renameTitle);
+        }
         const inp = $('renameTrackInput');
-        inp.value = trk.name || '';
+        inp.value = initVal || '';
         if ($('clearRenameTrackBtn')) {
           $('clearRenameTrackBtn').textContent = currentLang === 'en' ? 'Clear All' : currentLang === 'ja' ? '全消去' : currentLang === 'zh' ? '全部清除' : '전체 지우기';
         }
@@ -2033,14 +2119,41 @@
           try { inp.setSelectionRange(len, len); } catch (e) {}
         }, 50);
       }
+      function openRenameTrackModal(id) {
+        const trk = musicTracks.find((t) => t.id === id);
+        if (!trk) return;
+        renamingYtBookmarkId = null;
+        renamingTrackId = id;
+        showRenameModalWithValue(trk.name || '', (MUSIC_I18N[currentLang] || MUSIC_I18N.ko).renameTitle);
+      }
+      function openRenameYtBookmarkModal(id) {
+        const item = ytBookmarks.find((b) => b.id === id);
+        if (!item) return;
+        renamingTrackId = null;
+        renamingYtBookmarkId = id;
+        const ttl = currentLang === 'en' ? 'Rename Saved List' : currentLang === 'ja' ? '保存リスト名を変更' : '저장된 목록 이름 변경';
+        showRenameModalWithValue(item.title || '', ttl);
+      }
       function closeRenameTrackModal() {
         renamingTrackId = null;
+        renamingYtBookmarkId = null;
         $('renameTrackModal').classList.add('hidden');
         $('renameTrackModal').classList.remove('flex');
       }
       async function saveRenamedTrack() {
         const newName = ($('renameTrackInput').value || '').replace(/\s+/g, ' ').trim();
-        if (!newName || !renamingTrackId) return;
+        if (!newName) return;
+        if (renamingYtBookmarkId) {
+          const item = ytBookmarks.find((b) => b.id === renamingYtBookmarkId);
+          if (!item) { closeRenameTrackModal(); return; }
+          item.title = newName;
+          saveYtBookmarks();
+          closeRenameTrackModal();
+          renderPlaylist();
+          showToast(currentLang === 'en' ? 'List name updated.' : currentLang === 'ja' ? 'リスト名を変更しました。' : '저장된 목록 이름이 변경되었습니다.');
+          return;
+        }
+        if (!renamingTrackId) return;
         const idx = musicTracks.findIndex((t) => t.id === renamingTrackId);
         if (idx === -1) { closeRenameTrackModal(); return; }
         musicTracks[idx].name = newName;
@@ -2182,7 +2295,9 @@
       }
 
       const YT_BOOKMARK_KEY = 'music_youtube_bookmarks_v1';
+      const YT_SORT_KEY = 'music_yt_sort_v1';
       let ytBookmarks = []; // [{ id, title, target, fav }]
+      let currentYtSort = nativePrefGet(YT_SORT_KEY, 'default') || 'default';
       try {
         const rawYt = JSON.parse(nativePrefGet(YT_BOOKMARK_KEY, '[]'));
         if (Array.isArray(rawYt)) ytBookmarks = rawYt;
@@ -2190,6 +2305,33 @@
       function saveYtBookmarks() {
         try { nativePrefSet(YT_BOOKMARK_KEY, JSON.stringify(ytBookmarks)); } catch (e) {}
       }
+      function getYtSortLabels() {
+        if (currentLang === 'en') return { default: 'Default', favorites: 'Favorites', alpha: 'A-Z', countSuffix: '' };
+        if (currentLang === 'ja') return { default: '基本順', favorites: 'お気に入り順', alpha: '名前順', countSuffix: '件' };
+        return { default: '기본순', favorites: '즐겨찾기순', alpha: '가나다순', countSuffix: '개' };
+      }
+      function applyYtSortUI() {
+        const lbls = getYtSortLabels();
+        if ($('ytSavedCountBadge')) {
+          $('ytSavedCountBadge').textContent = `${ytBookmarks.length}${lbls.countSuffix}`;
+        }
+        document.querySelectorAll('.yt-sort-pill').forEach((btn) => {
+          const mode = btn.getAttribute('data-yt-sort');
+          if (lbls[mode]) btn.textContent = lbls[mode];
+          const active = mode === currentYtSort;
+          btn.className = active
+            ? 'yt-sort-pill shrink-0 px-2.5 py-1 rounded-full text-[11px] font-bold border border-rose-600 bg-rose-600 text-white transition-colors'
+            : 'yt-sort-pill shrink-0 px-2.5 py-1 rounded-full text-[11px] font-semibold border border-slate-200 bg-slate-50 text-slate-700 hover:bg-slate-100 transition-colors';
+        });
+      }
+      document.querySelectorAll('.yt-sort-pill').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          currentYtSort = btn.getAttribute('data-yt-sort') || 'default';
+          nativePrefSet(YT_SORT_KEY, currentYtSort);
+          applyYtSortUI();
+          renderPlaylist();
+        });
+      });
       function buildYtUrl(rawTarget) {
         const val = (rawTarget || '').trim();
         if (/^https?:\/\//i.test(val)) return val;
@@ -2266,6 +2408,10 @@
         const isYt = currentLibTab === 'youtube';
         if ($('nowPlayingCard')) $('nowPlayingCard').classList.toggle('hidden', isYt);
         if ($('playlistHeaderTop')) $('playlistHeaderTop').classList.toggle('hidden', isYt);
+        const slimRow = $('musicSortBtn') ? $('musicSortBtn').closest('.flex.items-center.justify-between') : null;
+        if (slimRow) slimRow.classList.toggle('hidden', isYt);
+        if ($('musicSortBar') && isYt) $('musicSortBar').classList.add('hidden');
+        if (isYt && typeof applyYtSortUI === 'function') applyYtSortUI();
         if ($('musicSearchInput')) {
           const t = MUSIC_I18N[currentLang] || MUSIC_I18N.ko;
           $('musicSearchInput').placeholder = isYt ? (currentLang === 'en' ? 'Filter saved YouTube list...' : currentLang === 'ja' ? '保存済みYouTubeリスト検索...' : '저장된 유튜브 목록 검색...') : t.searchPh;
@@ -2562,10 +2708,26 @@
           `;
           filtered = musicTracks.map((trk, i) => ({ trk, i })).filter(({ trk }) => (pl.trackIds.includes(trk.id) || (trk.androidUri && pl.trackIds.includes(trk.androidUri))) && matchesQuery(trk));
         } else if (currentLibTab === 'youtube' && !isMusicReorderMode && !isMusicDeleteMode) {
+          const firstBoxPh = currentLang === 'en'
+            ? '1. List Title (optional, e.g. Drive Mix)'
+            : currentLang === 'ja'
+              ? '1. リスト名（任意・例: 通勤ミックス）'
+              : '1. 목록 이름 (선택 · 비워두면 자동 제목)';
+          const secondBoxPh = currentLang === 'en'
+            ? '2. YouTube URL (https://...) or Search Keyword (Required)'
+            : currentLang === 'ja'
+              ? '2. YouTube URL（https://...）または検索ワード（必須）'
+              : '2. 유튜브 주소(https://...) 또는 검색어 입력 (여기에 입력)';
           const ytPanel = `
             <div class="p-3.5 bg-rose-50/60 border-b border-rose-100 space-y-2">
-              <input id="ytNameInput" type="text" placeholder="${t.ytNamePh}" class="w-full text-xs rounded-xl border border-slate-200 bg-white px-3 py-2 focus:outline-none focus:ring-2 focus:ring-rose-500" />
-              <input id="ytQueryInput" type="search" enterkeyhint="search" placeholder="${t.ytQueryPh}" class="w-full text-xs rounded-xl border border-slate-200 bg-white px-3 py-2 focus:outline-none focus:ring-2 focus:ring-rose-500" />
+              <div class="space-y-1">
+                <label for="ytNameInput" class="block text-[11px] font-bold text-slate-600">${currentLang === 'en' ? '① List Title (Optional)' : currentLang === 'ja' ? '① リスト名（任意）' : '① 목록 이름 (선택)'}</label>
+                <input id="ytNameInput" type="text" placeholder="${firstBoxPh}" class="w-full text-xs rounded-xl border border-slate-200 bg-white px-3 py-2 focus:outline-none focus:ring-2 focus:ring-rose-500" />
+              </div>
+              <div class="space-y-1">
+                <label for="ytQueryInput" class="block text-[11px] font-bold text-rose-700">${currentLang === 'en' ? '② YouTube URL / Search Keyword' : currentLang === 'ja' ? '② YouTube URL・検索ワード' : '② 유튜브 주소(URL) 또는 검색어'}</label>
+                <input id="ytQueryInput" type="search" enterkeyhint="search" placeholder="${secondBoxPh}" class="w-full text-xs rounded-xl border-2 border-rose-300 bg-white px-3 py-2 font-medium focus:outline-none focus:ring-2 focus:ring-rose-500" />
+              </div>
               <div class="flex gap-2">
                 <button id="ytOpenNowBtn" type="button" class="flex-1 py-2 px-3 rounded-xl text-xs font-bold bg-rose-600 text-white hover:bg-rose-700 inline-flex items-center justify-center gap-1.5 transition-colors">
                   <i data-lucide="external-link" class="w-3.5 h-3.5"></i>
@@ -2579,9 +2741,15 @@
               <div id="ytFallbackLinkBox" class="hidden pt-1 text-center"></div>
             </div>
           `;
+          applyYtSortUI();
           const filteredYt = ytBookmarks
             .filter((b) => !q || (b.title || '').toLowerCase().includes(q) || (b.target || '').toLowerCase().includes(q))
-            .sort((a, b) => (b.fav ? 1 : 0) - (a.fav ? 1 : 0));
+            .slice()
+            .sort((a, b) => {
+              if (currentYtSort === 'favorites') return (b.fav ? 1 : 0) - (a.fav ? 1 : 0);
+              if (currentYtSort === 'alpha') return (a.title || '').localeCompare(b.title || '', currentLang === 'ko' ? 'ko' : undefined);
+              return 0;
+            });
           if (filteredYt.length === 0) {
             container.innerHTML = ytPanel + `<div class="p-8 text-center text-xs text-slate-400">${t.ytEmpty}</div>`;
             if (window.lucide) lucide.createIcons();
@@ -2603,8 +2771,8 @@
                 <button type="button" data-yt-fav="${b.id}" class="yt-fav-btn p-1.5 rounded-lg shrink-0 ${b.fav ? 'text-rose-500' : 'text-slate-300 hover:text-rose-400'}" aria-label="즐겨찾기">
                   <i data-lucide="heart" class="w-4 h-4 ${b.fav ? 'fill-rose-500 text-rose-500' : ''}"></i>
                 </button>
-                <button type="button" data-yt-del="${b.id}" class="yt-del-btn p-1.5 rounded-lg text-slate-300 hover:text-rose-500 shrink-0" aria-label="삭제">
-                  <i data-lucide="trash-2" class="w-4 h-4"></i>
+                <button type="button" data-yt-more="${b.id}" class="yt-more-btn p-2 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-100 shrink-0 transition-colors" aria-label="목록 메뉴" title="목록 메뉴">
+                  <svg class="w-4 h-4" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="12" cy="5" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="12" cy="19" r="2"/></svg>
                 </button>
               </div>
             `;
@@ -3032,13 +3200,27 @@
         if (e.target.closest('#ytSaveBookmarkBtn')) {
           const qVal = ($('ytQueryInput') ? $('ytQueryInput').value : '').trim();
           const nVal = ($('ytNameInput') ? $('ytNameInput').value : '').trim();
-          const target = qVal || nVal;
-          if (!target) { showToast('이름이나 검색어/주소를 입력해 주세요.'); return; }
-          const title = nVal || target;
-          ytBookmarks.unshift({ id: 'yt_' + Date.now(), title, target, fav: false });
+          if (!qVal) {
+            showToast(currentLang === 'en'
+              ? 'Enter a YouTube URL or keyword in the second box.'
+              : currentLang === 'ja'
+                ? '2番目の欄にYouTube URLまたは検索ワードを入力してください。'
+                : '두 번째 칸에 유튜브 주소(URL)나 검색어를 입력해 주세요.');
+            if ($('ytQueryInput')) $('ytQueryInput').focus();
+            return;
+          }
+          const title = nVal || qVal;
+          ytBookmarks.unshift({ id: 'yt_' + Date.now(), title, target: qVal, fav: false });
           saveYtBookmarks();
           renderPlaylist();
-          showToast('유튜브 목록에 저장했습니다.');
+          showToast(currentLang === 'en' ? 'Saved to YouTube list.' : currentLang === 'ja' ? 'YouTubeリストに保存しました。' : '유튜브 목록에 저장했습니다.');
+          return;
+        }
+        const ytMoreBtn = e.target.closest('.yt-more-btn');
+        if (ytMoreBtn) {
+          e.stopPropagation();
+          const id = ytMoreBtn.getAttribute('data-yt-more');
+          openYtBookmarkMore(id);
           return;
         }
         const ytOpenBtn = e.target.closest('.yt-open-item-btn');
@@ -3053,14 +3235,6 @@
           const id = ytFavBtn.getAttribute('data-yt-fav');
           const item = ytBookmarks.find((b) => b.id === id);
           if (item) { item.fav = !item.fav; saveYtBookmarks(); renderPlaylist(); }
-          return;
-        }
-        const ytDelBtn = e.target.closest('.yt-del-btn');
-        if (ytDelBtn) {
-          const id = ytDelBtn.getAttribute('data-yt-del');
-          ytBookmarks = ytBookmarks.filter((b) => b.id !== id);
-          saveYtBookmarks();
-          renderPlaylist();
           return;
         }
         if (e.target.closest('#openNewPlModalBtn')) {
