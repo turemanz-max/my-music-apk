@@ -1740,7 +1740,10 @@
         }
       }
 
-      function pauseMusic() {
+      let pausedByCallWeb = false;
+
+      function pauseMusic(fromCall = false) {
+        if (!fromCall) pausedByCallWeb = false;
         playerAudio.pause();
         if (hasAndroidBridge() && window.ShiftAndroid.pauseNative) {
           try { window.ShiftAndroid.pauseNative(); } catch (e) {}
@@ -1749,6 +1752,37 @@
         updatePlayPauseUI();
         drawVisualizer();
       }
+
+      window.__onsoundHandleCallPause = function() {
+        const curTr = (currentTrackIdx >= 0 && musicTracks[currentTrackIdx]) ? musicTracks[currentTrackIdx] : null;
+        if (curTr && !curTr.androidUri && (isPlaying || !playerAudio.paused)) {
+          pausedByCallWeb = true;
+          pauseMusic(true);
+        } else if (curTr && curTr.androidUri && isPlaying) {
+          pausedByCallWeb = true;
+          isPlaying = false;
+          updatePlayPauseUI();
+          drawVisualizer();
+        }
+      };
+
+      window.__onsoundHandleCallResume = function() {
+        if (!pausedByCallWeb) return;
+        pausedByCallWeb = false;
+        const curTr = (currentTrackIdx >= 0 && musicTracks[currentTrackIdx]) ? musicTracks[currentTrackIdx] : null;
+        if (curTr && !curTr.androidUri) {
+          initAudioEQ();
+          playerAudio.play().then(() => {
+            isPlaying = true;
+            updatePlayPauseUI();
+            drawVisualizer();
+          }).catch(() => {});
+        } else if (curTr && curTr.androidUri) {
+          isPlaying = true;
+          updatePlayPauseUI();
+          drawVisualizer();
+        }
+      };
 
       function playNextTrack(isManual = false) {
         if (musicTracks.length === 0) return;

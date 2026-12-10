@@ -77,10 +77,33 @@ class MusicPlaybackService : Service() {
     private lateinit var audioManager: AudioManager
     private var focusRequest: AudioFocusRequest? = null
     private var hasAudioFocus: Boolean = false
+    private var pausedByTransientFocus: Boolean = false
+    private var pausedByPermanentFocus: Boolean = false
     private val audioFocusListener = AudioManager.OnAudioFocusChangeListener { change ->
-        if (change == AudioManager.AUDIOFOCUS_LOSS) {
-            hasAudioFocus = false
-            pauseTrack()
+        when (change) {
+            AudioManager.AUDIOFOCUS_LOSS -> {
+                hasAudioFocus = false
+                if (isPlayingState) {
+                    pausedByPermanentFocus = true
+                    pausedByTransientFocus = false
+                    pauseTrack()
+                }
+            }
+            AudioManager.AUDIOFOCUS_LOSS_TRANSIENT,
+            AudioManager.AUDIOFOCUS_LOSS_TRANSIENT_CAN_DUCK -> {
+                if (isPlayingState) {
+                    pausedByTransientFocus = true
+                    pauseTrack()
+                }
+            }
+            AudioManager.AUDIOFOCUS_GAIN -> {
+                hasAudioFocus = true
+                if (!isPlayingState && (pausedByTransientFocus || pausedByPermanentFocus)) {
+                    pausedByTransientFocus = false
+                    pausedByPermanentFocus = false
+                    resumeOrStartFirst()
+                }
+            }
         }
     }
 
@@ -375,6 +398,8 @@ class MusicPlaybackService : Service() {
     }
 
     fun playDirectUri(uriStr: String, title: String, idx: Int) {
+        pausedByTransientFocus = false
+        pausedByPermanentFocus = false
         if (!requestAudioFocus()) return
         if (idx >= 0) currentIndex = idx
         currentTitleText = title
@@ -447,7 +472,11 @@ class MusicPlaybackService : Service() {
         playDirectUri(tr.uri.toString(), tr.title, index)
     }
 
-    fun pauseTrack() {
+    fun pauseTrack(clearAutoResumeFlags: Boolean = false) {
+        if (clearAutoResumeFlags) {
+            pausedByTransientFocus = false
+            pausedByPermanentFocus = false
+        }
         try {
             mediaPlayer?.let { if (it.isPlaying) it.pause() }
         } catch (_: Exception) {}

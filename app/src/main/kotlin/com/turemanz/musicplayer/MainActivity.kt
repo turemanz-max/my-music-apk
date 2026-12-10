@@ -2,6 +2,9 @@ package com.turemanz.musicplayer
 
 import android.Manifest
 import android.annotation.SuppressLint
+import android.telephony.PhoneStateListener
+import android.telephony.TelephonyCallback
+import android.telephony.TelephonyManager
 import android.content.ComponentName
 import android.content.ContentUris
 import android.content.Context
@@ -298,6 +301,11 @@ class MainActivity : AppCompatActivity() {
         }
 
         @JavascriptInterface
+        fun isCallActive(): Boolean {
+            return this@MainActivity.isCallActiveNow
+        }
+
+        @JavascriptInterface
         fun openExternalUrl(url: String) {
             runOnUiThread {
                 try {
@@ -370,6 +378,93 @@ class MainActivity : AppCompatActivity() {
         val svcIntent = Intent(this, MusicPlaybackService::class.java)
         startService(svcIntent)
         bindService(svcIntent, conn, Context.BIND_AUTO_CREATE)
+        registerCallStateObserver()
+    }
+
+    @Volatile private var isCallActiveNow: Boolean = false
+    private var wasPlayingBeforeCall: Boolean = false
+    @Suppress("DEPRECATION")
+    private var legacyPhoneStateListener: PhoneStateListener? = null
+    private var modernTelephonyCallback: Any? = null
+
+    private fun handleCallStateChanged(state: Int) {
+        when (state) {
+            TelephonyManager.CALL_STATE_RINGING,
+            TelephonyManager.CALL_STATE_OFFHOOK -> {
+                if (!isCallActiveNow) {
+                    isCallActiveNow = true
+                    val svcPlaying = musicService?.isPlayingState == true
+                    wasPlayingBeforeCall = svcPlaying
+                    runOnUiThread {
+                        if (::webView.isInitialized) {
+                            webView.evaluateJavascript(
+                                "if (window.__onsoundHandleCallPause) window.__onsoundHandleCallPause();",
+                                null
+                            )
+                        }
+                    }
+                    if (svcPlaying) {
+                        musicService?.pauseTrack(clearAutoResumeFlags = false)
+                    }
+                }
+            }
+            TelephonyManager.CALL_STATE_IDLE -> {
+                if (isCallActiveNow) {
+                    isCallActiveNow = false
+                    val shouldResume = wasPlayingBeforeCall
+                    wasPlayingBeforeCall = false
+                    if (shouldResume) {
+                        runOnUiThread {
+                            if (::webView.isInitialized) {
+                                webView.evaluateJavascript(
+                                    "if (window.__onsoundHandleCallResume) window.__onsoundHandleCallResume();",
+                                    null
+                                )
+                            }
+                        }
+                        musicService?.resumeOrStartFirst()
+                    }
+                }
+            }
+        }
+    }
+
+    private fun registerCallStateObserver() {
+        try {
+            val tm = getSystemService(Context.TELEPHONY_SERVICE) as? TelephonyManager ?: return
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+                val cb = object : TelephonyCallback(), TelephonyCallback.CallStateListener {
+                    override fun onCallStateChanged(state: Int) {
+                        handleCallStateChanged(state)
+                    }
+                }
+                modernTelephonyCallback = cb
+                tm.registerTelephonyCallback(mainExecutor, cb)
+            } else {
+                @Suppress("DEPRECATION")
+                val l = object : PhoneStateListener() {
+                    @Deprecated("Deprecated in Java")
+                    override fun onCallStateChanged(state: Int, phoneNumber: String?) {
+                        handleCallStateChanged(state)
+                    }
+                }
+                legacyPhoneStateListener = l
+                @Suppress("DEPRECATION")
+                tm.listen(l, PhoneStateListener.LISTEN_CALL_STATE)
+            }
+        } catch (_: Exception) {}
+    }
+
+    private fun unregisterCallStateObserver() {
+        try {
+            val tm = getSystemService(Context.TELEPHONY_SERVICE) as? TelephonyManager ?: return
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+                (modernTelephonyCallback as? TelephonyCallback)?.let { tm.unregisterTelephonyCallback(it) }
+            } else {
+                @Suppress("DEPRECATION")
+                legacyPhoneStateListener?.let { tm.listen(it, PhoneStateListener.LISTEN_NONE) }
+            }
+        } catch (_: Exception) {}
     }
 
     private fun requestAppPermissions() {
@@ -398,6 +493,7 @@ class MainActivity : AppCompatActivity() {
     }
 
     override fun onDestroy() {
+        unregisterCallStateObserver()
         if (bound) unbindService(conn)
         super.onDestroy()
     }
