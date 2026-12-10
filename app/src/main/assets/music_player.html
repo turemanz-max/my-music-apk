@@ -333,6 +333,10 @@
             <i data-lucide="list-plus" class="w-4 h-4 text-zinc-300 shrink-0"></i>
             <span id="tmAddPlTxt">내 플레이리스트 추가</span>
           </button>
+          <button id="tmRingtoneBtn" type="button" class="w-full px-4 py-3.5 hover:bg-white/10 flex items-center gap-3 text-left transition-colors">
+            <i data-lucide="scissors" class="w-4 h-4 text-amber-400 shrink-0"></i>
+            <span id="tmRingtoneTxt" class="text-white">벨소리 자르기 · 저장</span>
+          </button>
           <button id="tmYoutubeBtn" type="button" class="w-full px-4 py-3.5 hover:bg-white/10 flex items-center gap-3 text-left transition-colors">
             <svg class="w-4 h-3.5 shrink-0" viewBox="0 0 24 17" aria-hidden="true"><rect width="24" height="17" rx="4.5" fill="#FF0000"/><polygon points="9.5,4.2 9.5,12.8 16.5,8.5" fill="#FFFFFF"/></svg>
             <span id="tmYoutubeTxt" class="text-white">유튜브 검색</span>
@@ -887,6 +891,77 @@
       </div>
       <div class="p-2.5 border-t border-white/10 bg-zinc-950/50">
         <button id="closeYtMoreBtn" type="button" class="w-full py-2 rounded-xl bg-white/10 hover:bg-white/15 text-xs font-bold text-zinc-200 transition-colors">닫기</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Ringtone Cutter & Audio Saver Modal -->
+  <div id="ringtoneCutterModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-950/75 backdrop-blur-sm p-3 sm:p-4">
+    <div class="bg-white rounded-2xl max-w-md w-full shadow-2xl border border-slate-200 overflow-hidden flex flex-col max-h-[90vh]">
+      <div class="px-4 py-3 border-b border-slate-100 flex items-center justify-between gap-2 shrink-0">
+        <div class="flex items-center gap-2 min-w-0">
+          <i data-lucide="scissors" class="w-4 h-4 text-amber-500 shrink-0"></i>
+          <h3 id="rcModalTitle" class="text-sm font-bold text-slate-900 truncate">벨소리 자르기 · 저장</h3>
+        </div>
+        <button id="closeRingtoneCutterBtn" type="button" class="p-1 rounded-lg hover:bg-slate-100 text-slate-500">
+          <i data-lucide="x" class="w-4 h-4"></i>
+        </button>
+      </div>
+      <div class="p-4 space-y-3 overflow-y-auto text-xs">
+        <div class="space-y-1">
+          <label for="rcTitleInput" id="rcNameLabel" class="block text-[11px] font-bold text-slate-600">저장할 파일 이름</label>
+          <input id="rcTitleInput" type="text" placeholder="벨소리 이름 입력" class="w-full text-xs rounded-xl border border-slate-200 px-3 py-2 focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+        </div>
+
+        <div class="p-3 rounded-xl bg-slate-50 border border-slate-200 space-y-2.5">
+          <div class="flex items-center justify-between text-[11px] font-bold">
+            <span class="text-emerald-600">시작: <strong id="rcStartTimeTxt" class="tabular-nums">00:00.0</strong></span>
+            <span class="text-indigo-600">구간 길이: <strong id="rcDurTxt" class="tabular-nums">30.0초</strong></span>
+            <span class="text-rose-600">끝: <strong id="rcEndTimeTxt" class="tabular-nums">00:30.0</strong></span>
+          </div>
+
+          <div class="space-y-1">
+            <div class="flex items-center justify-between text-[11px] text-slate-500">
+              <span id="rcStartLabel">시작 위치</span>
+              <div class="flex items-center gap-1">
+                <button type="button" data-rc-nudge="start:-1" class="rc-nudge-btn px-2 py-0.5 rounded bg-white border border-slate-200 font-bold">-1s</button>
+                <button type="button" data-rc-nudge="start:1" class="rc-nudge-btn px-2 py-0.5 rounded bg-white border border-slate-200 font-bold">+1s</button>
+                <button id="rcSetNowStartBtn" type="button" class="px-2 py-0.5 rounded bg-emerald-600 text-white font-bold">현재 위치</button>
+              </div>
+            </div>
+            <input id="rcStartRange" type="range" min="0" max="180" step="0.5" value="0" class="w-full accent-emerald-500 cursor-pointer" />
+          </div>
+
+          <div class="space-y-1">
+            <div class="flex items-center justify-between text-[11px] text-slate-500">
+              <span id="rcEndLabel">끝 위치</span>
+              <div class="flex items-center gap-1">
+                <button type="button" data-rc-nudge="end:-1" class="rc-nudge-btn px-2 py-0.5 rounded bg-white border border-slate-200 font-bold">-1s</button>
+                <button type="button" data-rc-nudge="end:1" class="rc-nudge-btn px-2 py-0.5 rounded bg-white border border-slate-200 font-bold">+1s</button>
+                <button id="rcSetNowEndBtn" type="button" class="px-2 py-0.5 rounded bg-rose-600 text-white font-bold">현재 위치</button>
+              </div>
+            </div>
+            <input id="rcEndRange" type="range" min="1" max="180" step="0.5" value="30" class="w-full accent-rose-500 cursor-pointer" />
+          </div>
+
+          <div class="flex items-center justify-between gap-2 pt-1">
+            <button id="rcPreviewBtn" type="button" class="flex-1 py-2 px-3 rounded-xl bg-slate-800 text-white font-bold hover:bg-slate-900 transition-colors">▶ 구간 미리듣기</button>
+            <button id="rcStopPreviewBtn" type="button" class="py-2 px-3 rounded-xl bg-slate-200 text-slate-700 font-bold hover:bg-slate-300 transition-colors">⏹ 정지</button>
+          </div>
+        </div>
+
+        <label for="rcSetDefaultChk" class="flex items-center justify-between gap-2 p-2.5 rounded-xl bg-amber-50/70 border border-amber-200 cursor-pointer">
+          <span id="rcSetDefaultLbl" class="text-[11px] font-bold text-amber-900">저장 후 휴대폰 기본 벨소리로 바로 설정</span>
+          <input id="rcSetDefaultChk" type="checkbox" checked class="w-4 h-4 accent-amber-600 cursor-pointer shrink-0" />
+        </label>
+        <div id="rcPermNotice" class="hidden p-2.5 rounded-xl bg-rose-50 border border-rose-200 text-[11px] text-rose-700 space-y-1.5">
+          <div id="rcPermNoticeTxt">기본 벨소리 변경을 위해 '시스템 설정 수정' 권한 허용이 필요합니다.</div>
+          <button id="rcOpenPermBtn" type="button" class="px-3 py-1 rounded-lg bg-rose-600 text-white font-bold">권한 설정 열기</button>
+        </div>
+      </div>
+      <div class="px-4 py-3 border-t border-slate-100 bg-slate-50 flex items-center justify-end gap-2 shrink-0">
+        <button id="cancelRingtoneCutterBtn" type="button" class="px-3.5 py-2 rounded-xl text-xs font-semibold bg-slate-200 text-slate-700 hover:bg-slate-300">취소</button>
+        <button id="saveRingtoneCutterBtn" type="button" class="px-4 py-2 rounded-xl text-xs font-bold bg-indigo-600 text-white hover:bg-indigo-700">자르기 · 저장</button>
       </div>
     </div>
   </div>
@@ -1559,7 +1634,99 @@
         saveMusicOrder();
         saveTracksMetaBackup();
         syncPlaylistToAndroid();
+        restorePlaybackStateAfterLoad();
         renderPlaylist();
+      }
+
+      const LAST_TRACK_ID_KEY = 'music_last_track_id_v1';
+      const LAST_TRACK_URI_KEY = 'music_last_track_uri_v1';
+      const LAST_POS_SEC_KEY = 'music_last_pos_sec_v1';
+      const LAST_LIB_TAB_KEY = 'music_last_lib_tab_v1';
+      const LAST_SEL_PL_KEY = 'music_last_sel_pl_v1';
+      let lastCheckpointSaveTs = 0;
+
+      function persistFullPlaybackCheckpoint(forceNow = false) {
+        const now = Date.now();
+        if (!forceNow && now - lastCheckpointSaveTs < 2000) return;
+        lastCheckpointSaveTs = now;
+        try {
+          const trk = (currentTrackIdx >= 0 && musicTracks[currentTrackIdx]) ? musicTracks[currentTrackIdx] : null;
+          const curSec = getNowPlaybackSec();
+          nativePrefSet(LAST_LIB_TAB_KEY, currentLibTab || 'tracks');
+          nativePrefSet(LAST_SEL_PL_KEY, selectedPlaylistId || '');
+          if (trk) {
+            nativePrefSet(LAST_TRACK_ID_KEY, String(trk.id || ''));
+            nativePrefSet(LAST_TRACK_URI_KEY, String(trk.androidUri || ''));
+            nativePrefSet(LAST_POS_SEC_KEY, String(curSec || 0));
+            if (hasAndroidBridge() && window.ShiftAndroid.savePlaybackCheckpoint) {
+              window.ShiftAndroid.savePlaybackCheckpoint(
+                String(trk.id || ''),
+                String(trk.androidUri || ''),
+                String(trk.name || ''),
+                currentTrackIdx,
+                Math.floor((curSec || 0) * 1000),
+                Boolean(isPlaying)
+              );
+            }
+          }
+        } catch (e) {}
+      }
+
+      function restorePlaybackStateAfterLoad() {
+        try {
+          const savedTab = nativePrefGet(LAST_LIB_TAB_KEY, '');
+          if (savedTab && ['tracks', 'albums', 'artists', 'recent', 'playlists', 'queue', 'favorites', 'youtube'].includes(savedTab)) {
+            currentLibTab = savedTab;
+            const savedPl = nativePrefGet(LAST_SEL_PL_KEY, '');
+            if (savedTab === 'playlists' && savedPl && customPlaylists.some((p) => p.id === savedPl)) {
+              selectedPlaylistId = savedPl;
+            }
+            updateLibTabStyles();
+          }
+          if (musicTracks.length === 0) return;
+          let nativeCp = null;
+          if (hasAndroidBridge() && window.ShiftAndroid.getPlaybackCheckpoint) {
+            try { nativeCp = JSON.parse(window.ShiftAndroid.getPlaybackCheckpoint() || 'null'); } catch (e) {}
+          }
+          const targetId = (nativeCp && nativeCp.trackId) || nativePrefGet(LAST_TRACK_ID_KEY, '');
+          const targetUri = (nativeCp && nativeCp.uri) || nativePrefGet(LAST_TRACK_URI_KEY, '');
+          const targetIdxRaw = (nativeCp && typeof nativeCp.index === 'number') ? nativeCp.index : -1;
+          const savedPosSec = (nativeCp && typeof nativeCp.positionMs === 'number' && nativeCp.positionMs > 0)
+            ? (nativeCp.positionMs / 1000)
+            : Number(nativePrefGet(LAST_POS_SEC_KEY, '0') || '0');
+
+          let foundIdx = -1;
+          if (targetUri) foundIdx = musicTracks.findIndex((t) => t.androidUri === targetUri);
+          if (foundIdx < 0 && targetId) foundIdx = musicTracks.findIndex((t) => String(t.id) === String(targetId));
+          if (foundIdx < 0 && targetIdxRaw >= 0 && targetIdxRaw < musicTracks.length) foundIdx = targetIdxRaw;
+
+          if (foundIdx >= 0) {
+            currentTrackIdx = foundIdx;
+            const trk = musicTracks[foundIdx];
+            isPlaying = Boolean(nativeCp && nativeCp.playing);
+            $('musicNowTitle').textContent = trk.name;
+            updateMiniPlayerArt(trk);
+            const sizeStr = trk.size ? ' · ' + (trk.size / (1024 * 1024)).toFixed(1) + ' MB' : '';
+            $('musicNowMeta').textContent = `${foundIdx + 1} / ${musicTracks.length}${sizeStr}`;
+            loadCurrentTrackLyrics();
+            updatePlayPauseUI();
+            if (savedPosSec > 0) {
+              $('musicCurrentTime').textContent = formatTrackSec(savedPosSec);
+              if ($('expArcCurTime')) $('expArcCurTime').textContent = formatTrackSec(savedPosSec);
+              if (trk.blob) {
+                if (currentAudioUrl) { try { URL.revokeObjectURL(currentAudioUrl); } catch (e) {} }
+                currentAudioUrl = URL.createObjectURL(trk.blob);
+                playerAudio.src = currentAudioUrl;
+                playerAudio.addEventListener('loadedmetadata', function onMeta() {
+                  playerAudio.removeEventListener('loadedmetadata', onMeta);
+                  if (playerAudio.duration > 0) {
+                    playerAudio.currentTime = Math.min(savedPosSec, Math.max(0, playerAudio.duration - 0.5));
+                  }
+                });
+              }
+            }
+          }
+        } catch (e) {}
       }
 
       async function saveMusicTrackToDB(track) {
@@ -1740,6 +1907,7 @@
         loadCurrentTrackLyrics();
         saveMusicOrder();
         syncPlaylistToAndroid();
+        persistFullPlaybackCheckpoint(true);
         renderPlaylist();
         if (opts.scrollAbovePlayer) {
           scrollActiveTrackAbovePlayer(track.id);
@@ -1780,6 +1948,7 @@
           try { window.ShiftAndroid.pauseNative(); } catch (e) {}
         }
         isPlaying = false;
+        persistFullPlaybackCheckpoint(true);
         updatePlayPauseUI();
         drawVisualizer();
       }
@@ -1955,11 +2124,12 @@
         }
         syncTrackMoreFavHeart(activeMoreTrackId);
         const menuL = {
-          ko: { ren: '이름 변경', q: '재생할 리스트 (바로 다음에 재생)', pl: '내 플레이리스트 추가', yt: 'YouTube에서 검색', del: '음악 삭제 (플레이어에서만)', cls: '닫기' },
+          ko: { rt: '벨소리 자르기 · 저장', ren: '이름 변경', q: '재생할 리스트 (바로 다음에 재생)', pl: '내 플레이리스트 추가', yt: 'YouTube에서 검색', del: '음악 삭제 (플레이어에서만)', cls: '닫기' },
           en: { ren: 'Rename Track', q: 'Play Next (Add to Queue)', pl: 'Add to My Playlist', yt: 'Search on YouTube', del: 'Remove from Player Only', cls: 'Close' },
           ja: { ren: '曲名を変更', q: '次に再生リストへ追加', pl: 'マイプレイリストに追加', yt: 'YouTubeで検索', del: 'プレーヤーから削除', cls: '閉じる' },
           zh: { ren: '重命名歌曲', q: '添加到即将播放列表', pl: '添加到我的播放列表', yt: '在 YouTube 搜索', del: '仅从播放器移除', cls: '关闭' }
         }[currentLang] || { ren: '이름 변경', q: '재생할 리스트 (바로 다음에 재생)', pl: '내 플레이리스트 추가', yt: 'YouTube에서 검색', del: '음악 삭제 (플레이어에서만)', cls: '닫기' };
+        if ($('tmRingtoneTxt')) $('tmRingtoneTxt').textContent = menuL.rt || (currentLang === 'en' ? 'Ringtone Cutter & Save' : currentLang === 'ja' ? '着信音カッター・保存' : '벨소리 자르기 · 저장');
         if ($('tmRenameTxt')) $('tmRenameTxt').textContent = menuL.ren;
         if ($('tmQueueTxt')) $('tmQueueTxt').textContent = menuL.q;
         if ($('tmAddPlTxt')) $('tmAddPlTxt').textContent = menuL.pl;
@@ -1982,6 +2152,11 @@
         saveFavorites();
         syncTrackMoreFavHeart(activeMoreTrackId);
         renderPlaylist();
+      });
+      if ($('tmRingtoneBtn')) $('tmRingtoneBtn').addEventListener('click', () => {
+        const id = activeMoreTrackId; closeTrackMoreModal();
+        if (!id) return;
+        openRingtoneCutterModal(id);
       });
       if ($('tmRenameBtn')) $('tmRenameBtn').addEventListener('click', () => {
         const id = activeMoreTrackId; closeTrackMoreModal();
@@ -2097,6 +2272,197 @@
           saveYtBookmarks();
           renderPlaylist();
           showToast(currentLang === 'en' ? 'Deleted from list.' : currentLang === 'ja' ? 'リストから削除しました。' : '저장된 목록에서 지웠습니다.');
+        });
+      }
+
+      let rcTargetTrack = null;
+      let rcTotalSec = 180;
+      let rcPreviewAudio = new Audio();
+      let rcPreviewTimer = null;
+
+      function formatSecTenths(sec) {
+        const s = Math.max(0, Number(sec) || 0);
+        const mm = String(Math.floor(s / 60)).padStart(2, '0');
+        const ss = String(Math.floor(s % 60)).padStart(2, '0');
+        const t = Math.floor((s % 1) * 10);
+        return `${mm}:${ss}.${t}`;
+      }
+
+      function stopRcPreview() {
+        clearInterval(rcPreviewTimer);
+        rcPreviewTimer = null;
+        try { rcPreviewAudio.pause(); } catch (e) {}
+      }
+
+      function updateRcRangeUI() {
+        const sEl = $('rcStartRange');
+        const eEl = $('rcEndRange');
+        if (!sEl || !eEl) return;
+        let sVal = Number(sEl.value) || 0;
+        let eVal = Number(eEl.value) || 30;
+        if (eVal <= sVal + 1) {
+          eVal = Math.min(rcTotalSec, sVal + 1);
+          eEl.value = String(eVal);
+        }
+        if ($('rcStartTimeTxt')) $('rcStartTimeTxt').textContent = formatSecTenths(sVal);
+        if ($('rcEndTimeTxt')) $('rcEndTimeTxt').textContent = formatSecTenths(eVal);
+        if ($('rcDurTxt')) {
+          const suffix = currentLang === 'en' ? 's' : currentLang === 'ja' ? '秒' : '초';
+          $('rcDurTxt').textContent = `${(eVal - sVal).toFixed(1)}${suffix}`;
+        }
+      }
+
+      function closeRingtoneCutterModal() {
+        stopRcPreview();
+        rcTargetTrack = null;
+        if ($('ringtoneCutterModal')) {
+          $('ringtoneCutterModal').classList.add('hidden');
+          $('ringtoneCutterModal').classList.remove('flex');
+        }
+      }
+
+      function openRingtoneCutterModal(trackId) {
+        const trk = musicTracks.find((t) => t.id === trackId);
+        if (!trk) return;
+        rcTargetTrack = trk;
+        stopRcPreview();
+        if ($('rcPermNotice')) $('rcPermNotice').classList.add('hidden');
+        if ($('rcModalTitle')) {
+          $('rcModalTitle').textContent = currentLang === 'en' ? 'Ringtone Cutter & Save' : currentLang === 'ja' ? '着信音カッター・保存' : '벨소리 자르기 · 저장';
+        }
+        if ($('rcTitleInput')) $('rcTitleInput').value = `${trk.name}_벨소리`;
+
+        let durSec = 180;
+        if (currentTrackIdx >= 0 && musicTracks[currentTrackIdx]?.id === trk.id) {
+          const dNow = getNowDurationSec();
+          if (dNow > 5) durSec = Math.floor(dNow);
+        } else if (trk.durationSec && trk.durationSec > 5) {
+          durSec = Math.floor(trk.durationSec);
+        }
+        rcTotalSec = Math.max(10, durSec);
+        const defEnd = Math.min(rcTotalSec, 30);
+        if ($('rcStartRange')) { $('rcStartRange').max = String(rcTotalSec); $('rcStartRange').value = '0'; }
+        if ($('rcEndRange')) { $('rcEndRange').max = String(rcTotalSec); $('rcEndRange').value = String(defEnd); }
+        updateRcRangeUI();
+
+        if ($('ringtoneCutterModal')) {
+          $('ringtoneCutterModal').classList.remove('hidden');
+          $('ringtoneCutterModal').classList.add('flex');
+        }
+        if (window.lucide) lucide.createIcons();
+      }
+
+      if ($('rcStartRange')) $('rcStartRange').addEventListener('input', updateRcRangeUI);
+      if ($('rcEndRange')) $('rcEndRange').addEventListener('input', updateRcRangeUI);
+      document.querySelectorAll('.rc-nudge-btn').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const [which, deltaStr] = (btn.getAttribute('data-rc-nudge') || '').split(':');
+          const delta = Number(deltaStr) || 0;
+          if (which === 'start' && $('rcStartRange')) {
+            $('rcStartRange').value = String(Math.max(0, Math.min(rcTotalSec - 1, Number($('rcStartRange').value) + delta)));
+          } else if (which === 'end' && $('rcEndRange')) {
+            $('rcEndRange').value = String(Math.max(1, Math.min(rcTotalSec, Number($('rcEndRange').value) + delta)));
+          }
+          updateRcRangeUI();
+        });
+      });
+      if ($('rcSetNowStartBtn')) {
+        $('rcSetNowStartBtn').addEventListener('click', () => {
+          const cur = Math.min(rcTotalSec - 1, Math.max(0, Number(getNowPlaybackSec().toFixed(1))));
+          if ($('rcStartRange')) $('rcStartRange').value = String(cur);
+          updateRcRangeUI();
+        });
+      }
+      if ($('rcSetNowEndBtn')) {
+        $('rcSetNowEndBtn').addEventListener('click', () => {
+          const cur = Math.min(rcTotalSec, Math.max(1, Number(getNowPlaybackSec().toFixed(1))));
+          if ($('rcEndRange')) $('rcEndRange').value = String(cur);
+          updateRcRangeUI();
+        });
+      }
+      if ($('rcPreviewBtn')) {
+        $('rcPreviewBtn').addEventListener('click', () => {
+          if (!rcTargetTrack) return;
+          const sSec = Number($('rcStartRange')?.value || 0);
+          const eSec = Number($('rcEndRange')?.value || 30);
+          stopRcPreview();
+          if (rcTargetTrack.androidUri && hasAndroidBridge() && window.ShiftAndroid.playUri) {
+            const idx = musicTracks.findIndex((t) => t.id === rcTargetTrack.id);
+            playTrackAt(idx >= 0 ? idx : 0);
+            setTimeout(() => {
+              try { window.ShiftAndroid.seekToMs(Math.floor(sSec * 1000)); } catch (e) {}
+            }, 250);
+            rcPreviewTimer = setInterval(() => {
+              if (getNowPlaybackSec() >= eSec) {
+                stopRcPreview();
+                pauseMusic();
+              }
+            }, 200);
+          } else if (rcTargetTrack.blob) {
+            pauseMusic();
+            rcPreviewAudio.src = URL.createObjectURL(rcTargetTrack.blob);
+            rcPreviewAudio.currentTime = sSec;
+            rcPreviewAudio.play().catch(() => {});
+            rcPreviewTimer = setInterval(() => {
+              if (rcPreviewAudio.currentTime >= eSec || rcPreviewAudio.paused) {
+                stopRcPreview();
+              }
+            }, 150);
+          }
+        });
+      }
+      if ($('rcStopPreviewBtn')) {
+        $('rcStopPreviewBtn').addEventListener('click', () => {
+          stopRcPreview();
+          if (rcTargetTrack && rcTargetTrack.androidUri) pauseMusic();
+        });
+      }
+      if ($('rcOpenPermBtn')) {
+        $('rcOpenPermBtn').addEventListener('click', () => {
+          if (hasAndroidBridge() && window.ShiftAndroid.openWriteSettingsPermission) {
+            try { window.ShiftAndroid.openWriteSettingsPermission(); } catch (e) {}
+          }
+        });
+      }
+      if ($('closeRingtoneCutterBtn')) $('closeRingtoneCutterBtn').addEventListener('click', closeRingtoneCutterModal);
+      if ($('cancelRingtoneCutterBtn')) $('cancelRingtoneCutterBtn').addEventListener('click', closeRingtoneCutterModal);
+      if ($('ringtoneCutterModal')) {
+        $('ringtoneCutterModal').addEventListener('click', (e) => {
+          if (e.target === $('ringtoneCutterModal')) closeRingtoneCutterModal();
+        });
+      }
+      if ($('saveRingtoneCutterBtn')) {
+        $('saveRingtoneCutterBtn').addEventListener('click', () => {
+          if (!rcTargetTrack) return;
+          const outTitle = ($('rcTitleInput')?.value || '').trim() || `${rcTargetTrack.name}_벨소리`;
+          const sMs = Math.floor(Number($('rcStartRange')?.value || 0) * 1000);
+          const eMs = Math.floor(Number($('rcEndRange')?.value || 30) * 1000);
+          const setDefault = Boolean($('rcSetDefaultChk')?.checked);
+          stopRcPreview();
+
+          if (rcTargetTrack.androidUri && hasAndroidBridge() && window.ShiftAndroid.cutAndSaveRingtone) {
+            try {
+              const rawRes = window.ShiftAndroid.cutAndSaveRingtone(rcTargetTrack.androidUri, outTitle, sMs, eMs, setDefault);
+              const res = JSON.parse(rawRes || '{}');
+              if (res.ok) {
+                if (res.needPermission && $('rcPermNotice')) {
+                  $('rcPermNotice').classList.remove('hidden');
+                  showToast('파일은 저장되었습니다. 기본 벨소리 지정 권한을 허용해 주세요.');
+                  return;
+                }
+                closeRingtoneCutterModal();
+                showToast(res.ringtoneSet
+                  ? `'${res.fileName}' 저장 및 휴대폰 기본 벨소리로 설정되었습니다!`
+                  : `'${res.fileName}' 오디오 파일로 저장되었습니다.`);
+              } else {
+                showToast('벨소리 저장 중 오류가 발생했습니다: ' + (res.error || ''));
+              }
+            } catch (err) {
+              showToast('벨소리 자르기 처리 중 오류가 발생했습니다.');
+            }
+          } else {
+            showToast('벨소리 자르기·저장은 안드로이드 앱(자동 스캔 곡)에서 지원됩니다.');
+          }
         });
       }
 
@@ -2825,6 +3191,7 @@
         if ($('expArcTotTime')) $('expArcTotTime').textContent = durStr;
         if ($('expTopBarFill')) $('expTopBarFill').style.width = `${pct}%`;
         syncLyricsToTime(cur);
+        persistFullPlaybackCheckpoint(false);
         try {
           if ('mediaSession' in navigator) {
             navigator.mediaSession.playbackState = playerAudio.paused ? 'paused' : 'playing';
