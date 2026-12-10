@@ -377,7 +377,7 @@ class MainActivity : AppCompatActivity() {
                 val safeEndMs = endMs.coerceAtLeast(safeStartMs + 1000)
                 val safeStartUs = safeStartMs.toLong() * 1000L
                 val safeEndUs = safeEndMs.toLong() * 1000L
-                val cleanName = outTitle.replace(Regex("[\\\\/:*?"<>|]"), "_").trim().ifBlank { "OnSound_Ringtone" }
+                val cleanName = outTitle.filter { ch -> ch !in listOf('/', '\\', ':', '*', '?', '"', '<' , '>', '|') }.trim().ifBlank { "OnSound_Ringtone" }
 
                 tempFile = File(cacheDir, "cut_${System.currentTimeMillis()}.m4a")
                 val extractor = MediaExtractor()
